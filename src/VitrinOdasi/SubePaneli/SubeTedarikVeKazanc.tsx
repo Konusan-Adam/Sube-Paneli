@@ -29,6 +29,10 @@ export const SubeTedarikVeKazanc: React.FC<Props> = ({
 
   useEffect(() => {
     setYetkiHatasi('');
+    if (!subeId) {
+      setHakedisler([]);
+      return;
+    }
     const durdur = tedarikciHakedisleriniCanliDinle(
       subeId,
       (liste) => {
@@ -74,8 +78,9 @@ export const SubeTedarikVeKazanc: React.FC<Props> = ({
 
           <button
             type="button"
+            disabled={!subeId}
             onClick={() => setModalAcik(true)}
-            className="w-full sm:w-auto px-3.5 py-2 bg-[#6D237A] hover:bg-[#852C94] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-md border border-[#9633A7]"
+            className="w-full sm:w-auto px-3.5 py-2 bg-[#6D237A] hover:bg-[#852C94] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-md border border-[#9633A7]"
           >
             <Plus className="w-4 h-4" /> Yeni Teslimat Girişi
           </button>

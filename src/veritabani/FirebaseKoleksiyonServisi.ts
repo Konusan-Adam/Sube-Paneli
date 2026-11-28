@@ -78,15 +78,12 @@ export function koleksiyonuCanliDinle<T>(
       },
       (hata) => {
         if (yetkiHatasiMi(hata)) {
-          try {
-            firestoreHatasiniYonet(hata, IslemTipi.GET, koleksiyonAdi);
-          } catch (yapilandirilmisHata) {
-            if (hataCagirim && yapilandirilmisHata instanceof Error) {
-              hataCagirim(yapilandirilmisHata);
-              return;
-            }
-            throw yapilandirilmisHata;
+          if (hataCagirim) {
+            console.warn(`Firebase ${koleksiyonAdi} canlı dinleme yetki uyarısı:`, hata);
+            hataCagirim(hata instanceof Error ? hata : new Error(String(hata)));
+            return;
           }
+          firestoreHatasiniYonet(hata, IslemTipi.GET, koleksiyonAdi);
         }
         console.warn(`Firebase ${koleksiyonAdi} canlı dinleme hatası:`, hata);
       }
@@ -115,15 +112,12 @@ export function subeKoleksiyonunuCanliDinle<T>(
       },
       (hata) => {
         if (yetkiHatasiMi(hata)) {
-          try {
-            firestoreHatasiniYonet(hata, IslemTipi.GET, koleksiyonAdi);
-          } catch (yapilandirilmisHata) {
-            if (hataCagirim && yapilandirilmisHata instanceof Error) {
-              hataCagirim(yapilandirilmisHata);
-              return;
-            }
-            throw yapilandirilmisHata;
+          if (hataCagirim) {
+            console.warn(`Firebase ${koleksiyonAdi} (sube_id=${subeId}) canlı dinleme yetki uyarısı:`, hata);
+            hataCagirim(hata instanceof Error ? hata : new Error(String(hata)));
+            return;
           }
+          firestoreHatasiniYonet(hata, IslemTipi.GET, koleksiyonAdi);
         }
         console.warn(`Firebase ${koleksiyonAdi} (sube_id=${subeId}) canlı dinleme hatası:`, hata);
       }
@@ -154,15 +148,12 @@ export function belgeyiCanliDinle<T>(
       },
       (hata) => {
         if (yetkiHatasiMi(hata)) {
-          try {
-            firestoreHatasiniYonet(hata, IslemTipi.GET, `${koleksiyonAdi}/${belgeId}`);
-          } catch (yapilandirilmisHata) {
-            if (hataCagirim && yapilandirilmisHata instanceof Error) {
-              hataCagirim(yapilandirilmisHata);
-              return;
-            }
-            throw yapilandirilmisHata;
+          if (hataCagirim) {
+            console.warn(`Firebase ${koleksiyonAdi}/${belgeId} canlı dinleme yetki uyarısı:`, hata);
+            hataCagirim(hata instanceof Error ? hata : new Error(String(hata)));
+            return;
           }
+          firestoreHatasiniYonet(hata, IslemTipi.GET, `${koleksiyonAdi}/${belgeId}`);
         }
         console.warn(`Firebase ${koleksiyonAdi}/${belgeId} canlı dinleme hatası:`, hata);
       }

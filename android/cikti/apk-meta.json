@@ -4,10 +4,10 @@
   "dosyaAdi": "afyon-sube.apk",
   "surumKodu": 1,
   "surumAdi": "1.0.0",
-  "boyutBayt": 2567629,
-  "boyutMb": 2.45,
-  "sha256": "683324b4a23c76806e2a5bbcff1cd21359b96174dd1f00a4f63648a99daab51b",
-  "uretimZamani": "2026-11-27T18:26:19.634Z",
+  "boyutBayt": 2580008,
+  "boyutMb": 2.46,
+  "sha256": "f32f54ce43757f9cb1819df4a0c5a7e40900255d3470f30fe72fae4ddc414455",
+  "uretimZamani": "2026-11-28T19:07:52.922Z",
   "yontem": "sablon_imzali",
   "indirmeYolu": "/apk/afyon-sube.apk"
 }

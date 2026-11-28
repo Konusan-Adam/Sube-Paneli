@@ -1,10 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Kullanici } from '@/src/veritabani/VeriTipleri';
+import { GelAlSubesi, Kullanici } from '@/src/veritabani/VeriTipleri';
 import {
   subeMuduruRoluGecerliMi,
   veritabanindanKullaniciGirisYaptir,
   YETKISIZ_GIRIS_MESAJI,
 } from '@/src/MalzemeCekmeceleri/Kullanici/kullaniciGirisServisi';
+import {
+  aktifSubeyiCoz,
+  gelAlSubeleriGetir,
+} from '@/src/MalzemeCekmeceleri/gelAlSubeleriGetir';
 import { auth } from '@/src/veritabani/FirebaseIstemcisi';
 import {
   androidOturumBildir,
@@ -17,19 +21,24 @@ export type GirisYaniti = { basarili: boolean; hata?: string };
 interface SubeKullaniciHafizaTipi {
   aktifKullanici: Kullanici | null;
   yukleniyor: boolean;
+  subeler: GelAlSubesi[];
+  subeYukleniyor: boolean;
+  aktifSube: GelAlSubesi | null;
+  aktifSubeId: string;
+  subeSec: (subeId: string) => void;
+  subeGuncelle: (subeId: string, guncelVeri: Partial<GelAlSubesi>) => Promise<boolean>;
   girisYap: (telefon: string, sifre: string) => Promise<GirisYaniti>;
   cikisYap: () => void;
   panelDegistir: (panel: string) => void;
 }
 
 const OTURUM_ANAHTARI = 'afyon_sube_paneli_oturum';
+const SECILI_SUBE_ANAHTARI = 'afyon_sube_paneli_secili_sube';
 const KullaniciContext = createContext<SubeKullaniciHafizaTipi | undefined>(undefined);
 
 function gecerliSubeMuduruOturumuMu(k: Kullanici | null | undefined): k is Kullanici {
   if (!k) return false;
-  if (!subeMuduruRoluGecerliMi(k.rol)) return false;
-  if (!k.sube_id || !String(k.sube_id).trim()) return false;
-  return true;
+  return subeMuduruRoluGecerliMi(k.rol);
 }
 
 export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -47,12 +56,32 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
       return null;
     }
   });
+  const [secilenSubeId, setSecilenSubeId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(SECILI_SUBE_ANAHTARI) || '';
+    } catch {
+      return '';
+    }
+  });
   const [yukleniyor, setYukleniyor] = useState<boolean>(false);
+
+  const rolYetkiliMi = gecerliSubeMuduruOturumuMu(aktifKullanici);
+  const { subeler, yukleniyor: subeYukleniyor, subeGuncelle } = gelAlSubeleriGetir(rolYetkiliMi);
+
+  const aktifSube = rolYetkiliMi
+    ? aktifSubeyiCoz(subeler, aktifKullanici?.sube_id, secilenSubeId)
+    : null;
+  const aktifSubeId = String(aktifSube?.id || aktifSube?.kimlik || '').trim();
 
   useEffect(() => {
     let iptal = false;
-    if (gecerliSubeMuduruOturumuMu(aktifKullanici)) {
+    if (rolYetkiliMi && aktifKullanici) {
       localStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(aktifKullanici));
+      if (!aktifSubeId) {
+        return () => {
+          iptal = true;
+        };
+      }
       const belirteciAlVeBildir = async () => {
         let belirtec = '';
         try {
@@ -63,7 +92,7 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
           belirtec = '';
         }
         if (!iptal) {
-          androidOturumBildir(aktifKullanici, belirtec);
+          androidOturumBildir(aktifKullanici, belirtec, aktifSubeId);
           androidZilAyariniSenkronizeEt();
         }
       };
@@ -75,7 +104,18 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
     return () => {
       iptal = true;
     };
-  }, [aktifKullanici]);
+  }, [rolYetkiliMi, aktifKullanici, aktifSubeId]);
+
+  const subeSec = (yeniSubeId: string) => {
+    const temizId = String(yeniSubeId || '').trim();
+    if (!temizId) return;
+    setSecilenSubeId(temizId);
+    try {
+      localStorage.setItem(SECILI_SUBE_ANAHTARI, temizId);
+    } catch {
+      // Depolama hatası akışı kesmesin
+    }
+  };
 
   const girisYap = async (telefon: string, sifre: string): Promise<GirisYaniti> => {
     setYukleniyor(true);
@@ -89,6 +129,12 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
         return { basarili: false, hata: YETKISIZ_GIRIS_MESAJI };
       }
 
+      setSecilenSubeId('');
+      try {
+        localStorage.removeItem(SECILI_SUBE_ANAHTARI);
+      } catch {
+        // Depolama hatası akışı kesmesin
+      }
       setAktifKullanici(sonuc.kullanici);
       return { basarili: true };
     } catch {
@@ -100,14 +146,34 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const cikisYap = () => {
     setAktifKullanici(null);
-    localStorage.removeItem(OTURUM_ANAHTARI);
+    setSecilenSubeId('');
+    try {
+      localStorage.removeItem(OTURUM_ANAHTARI);
+      localStorage.removeItem(SECILI_SUBE_ANAHTARI);
+    } catch {
+      // Depolama hatası akışı kesmesin
+    }
     androidOturumKapatBildir();
   };
 
   const panelDegistir = (_panel: string) => {};
 
   return (
-    <KullaniciContext.Provider value={{ aktifKullanici, yukleniyor, girisYap, cikisYap, panelDegistir }}>
+    <KullaniciContext.Provider
+      value={{
+        aktifKullanici,
+        yukleniyor,
+        subeler,
+        subeYukleniyor,
+        aktifSube,
+        aktifSubeId,
+        subeSec,
+        subeGuncelle,
+        girisYap,
+        cikisYap,
+        panelDegistir,
+      }}
+    >
       {children}
     </KullaniciContext.Provider>
   );
@@ -120,3 +186,4 @@ export const kullaniciHafizasiKullan = (): SubeKullaniciHafizaTipi => {
   }
   return ctx;
 };
+

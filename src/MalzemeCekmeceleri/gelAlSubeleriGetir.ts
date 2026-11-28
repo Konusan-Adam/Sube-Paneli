@@ -1,12 +1,49 @@
 import { useState, useEffect } from 'react';
 import { GelAlSubesi } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeGetir, belgeyiCanliDinle, belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import {
+  koleksiyonuCanliDinle,
+  belgeKaydet,
+} from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
-export function gelAlSubeleriGetir(
-  aktifMi: boolean = true,
-  hedefSubeId?: string | null
-): {
+function subeKaydiniNormallestir(sube: GelAlSubesi): GelAlSubesi {
+  const gercekId = String(sube.id || sube.kimlik || '').trim();
+  return {
+    ...sube,
+    id: gercekId,
+    kimlik: String(sube.kimlik || gercekId).trim(),
+  };
+}
+
+export function aktifSubeyiCoz(
+  subeler: GelAlSubesi[],
+  kullaniciSubeId?: string | null,
+  secilenSubeId?: string | null
+): GelAlSubesi | null {
+  if (!Array.isArray(subeler) || subeler.length === 0) {
+    return null;
+  }
+
+  const temizSecilen = String(secilenSubeId || '').trim();
+  if (temizSecilen) {
+    const seciliEslesme = subeler.find(
+      (s) => s.id === temizSecilen || s.kimlik === temizSecilen
+    );
+    if (seciliEslesme) return seciliEslesme;
+  }
+
+  const temizKullaniciSube = String(kullaniciSubeId || '').trim();
+  if (temizKullaniciSube) {
+    const kullaniciEslesme = subeler.find(
+      (s) => s.id === temizKullaniciSube || s.kimlik === temizKullaniciSube
+    );
+    if (kullaniciEslesme) return kullaniciEslesme;
+  }
+
+  return subeler.find((s) => s.acik_mi !== false) || subeler[0] || null;
+}
+
+export function gelAlSubeleriGetir(aktifMi: boolean = true): {
   subeler: GelAlSubesi[];
   yukleniyor: boolean;
   subeEkle: (yeniSube: Omit<GelAlSubesi, 'id' | 'kimlik'>) => Promise<boolean>;
@@ -17,76 +54,64 @@ export function gelAlSubeleriGetir(
   const [yukleniyor, setYukleniyor] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!aktifMi || !hedefSubeId) {
+    if (!aktifMi || !canliFirebaseAktifMi()) {
       setSubeler([]);
       setYukleniyor(false);
       return;
     }
 
     let iptal = false;
-    let dinlemeDurdur = () => {};
-    const temizSubeId = hedefSubeId.trim();
+    setYukleniyor(true);
 
-    async function yukle() {
-      if (canliFirebaseAktifMi()) {
-        try {
-          const fbSube = await belgeGetir<GelAlSubesi>('gel_al_subeleri', temizSubeId);
-          if (iptal) return;
-
-          if (fbSube) {
-            setSubeler([fbSube]);
-          } else {
-            setSubeler([]);
-          }
-
-          dinlemeDurdur = belgeyiCanliDinle<GelAlSubesi>(
-            'gel_al_subeleri',
-            temizSubeId,
-            (guncelSube) => {
-              if (!iptal) {
-                setSubeler(guncelSube ? [guncelSube] : []);
-              }
-            },
-            (hata) => {
-              console.warn('Şube bilgisi canlı dinleme yetki uyarısı:', hata.message);
-            }
-          );
-        } catch (hata) {
-          console.warn('Şube bilgisi çekilirken hata:', hata);
-          if (!iptal) setSubeler([]);
-        } finally {
-          if (!iptal) setYukleniyor(false);
-        }
-      } else {
-        setSubeler([]);
+    const dinlemeDurdur = koleksiyonuCanliDinle<GelAlSubesi>(
+      'gel_al_subeleri',
+      (gelenSubeler) => {
+        if (iptal) return;
+        const normallesmis = (gelenSubeler || [])
+          .map(subeKaydiniNormallestir)
+          .filter((s) => Boolean(s.id))
+          .sort((a, b) => (a.ad || '').localeCompare(b.ad || '', 'tr'));
+        setSubeler(normallesmis);
         setYukleniyor(false);
+      },
+      (hata) => {
+        console.warn('Şubeler canlı dinleme uyarısı:', hata.message);
+        if (!iptal) {
+          setSubeler([]);
+          setYukleniyor(false);
+        }
       }
-    }
+    );
 
-    yukle();
     return () => {
       iptal = true;
       dinlemeDurdur();
     };
-  }, [aktifMi, hedefSubeId]);
+  }, [aktifMi]);
 
   const subeEkle = async (_yeniSube: Omit<GelAlSubesi, 'id' | 'kimlik'>): Promise<boolean> => {
     return false;
   };
 
-  const subeGuncelle = async (subeId: string, guncelVeri: Partial<GelAlSubesi>): Promise<boolean> => {
-    if (!hedefSubeId || subeId !== hedefSubeId) {
+  const subeGuncelle = async (
+    subeId: string,
+    guncelVeri: Partial<GelAlSubesi>
+  ): Promise<boolean> => {
+    const temizId = String(subeId || '').trim();
+    if (!temizId || !canliFirebaseAktifMi()) {
       return false;
     }
-    if (canliFirebaseAktifMi()) {
-      const basarili = await belgeKaydet('gel_al_subeleri', subeId, guncelVeri);
-      if (basarili) {
-        setSubeler((eski) =>
-          eski.map((s) => (s.id === subeId || s.kimlik === subeId ? { ...s, ...guncelVeri } : s))
-        );
-        return true;
-      }
+    const gecerliSube = subeler.some((s) => s.id === temizId || s.kimlik === temizId);
+    if (!gecerliSube) {
       return false;
+    }
+
+    const basarili = await belgeKaydet('gel_al_subeleri', temizId, guncelVeri);
+    if (basarili) {
+      setSubeler((eski) =>
+        eski.map((s) => (s.id === temizId || s.kimlik === temizId ? { ...s, ...guncelVeri } : s))
+      );
+      return true;
     }
     return false;
   };
@@ -97,3 +122,4 @@ export function gelAlSubeleriGetir(
 
   return { subeler, yukleniyor, subeEkle, subeGuncelle, subeSil };
 }
+

@@ -23,6 +23,10 @@ export const SubeSiparisYonetimi: React.FC<Props> = ({ subeId }) => {
 
   useEffect(() => {
     setYetkiHatasi('');
+    if (!subeId) {
+      setSiparisler([]);
+      return;
+    }
     const durdur = subeSiparisleriniCanliDinle(
       subeId,
       (liste) => {

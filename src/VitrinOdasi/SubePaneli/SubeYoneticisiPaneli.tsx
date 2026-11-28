@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { kullaniciHafizasiKullan } from '@/src/OrtakHavuz/KullaniciHafizasi';
 import { subeMuduruRoluGecerliMi } from '@/src/MalzemeCekmeceleri/Kullanici/kullaniciGirisServisi';
-import { gelAlSubeleriGetir } from '@/src/MalzemeCekmeceleri/gelAlSubeleriGetir';
 import { useSubeUrunleri } from '@/src/MalzemeCekmeceleri/Sube/useSubeUrunleri';
 import { subeSiparisleriniCanliDinle } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisServisi';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
@@ -34,14 +33,23 @@ import {
 type PanelSekmesi = 'siparisler' | 'stoklar' | 'tedarik_kazanc' | 'subem';
 
 export const SubeYoneticisiPaneli: React.FC = () => {
-  const { aktifKullanici, cikisYap } = kullaniciHafizasiKullan();
-  const atananSubeId = aktifKullanici?.sube_id?.trim() || '';
-  const rolYetkiliMi = Boolean(
-    aktifKullanici && subeMuduruRoluGecerliMi(aktifKullanici.rol) && atananSubeId
-  );
+  const {
+    aktifKullanici,
+    cikisYap,
+    subeler,
+    subeYukleniyor,
+    aktifSube,
+    aktifSubeId,
+    subeSec,
+    subeGuncelle,
+  } = kullaniciHafizasiKullan();
 
-  const { subeler, subeGuncelle } = gelAlSubeleriGetir(rolYetkiliMi, atananSubeId);
-  const { urunler } = useSubeUrunleri(atananSubeId, rolYetkiliMi);
+  const rolYetkiliMi = Boolean(
+    aktifKullanici && subeMuduruRoluGecerliMi(aktifKullanici.rol)
+  );
+  const subeHazirMi = rolYetkiliMi && Boolean(aktifSubeId);
+
+  const { urunler } = useSubeUrunleri(aktifSubeId, subeHazirMi);
   const [siparisler, setSiparisler] = useState<SubeSiparisi[]>([]);
   const [aktifSekme, setAktifSekme] = useState<PanelSekmesi>('siparisler');
   const [durumGuncelleniyor, setDurumGuncelleniyor] = useState(false);
@@ -51,8 +59,9 @@ export const SubeYoneticisiPaneli: React.FC = () => {
   const oncekiSayiRef = useRef<number | null>(null);
   const sonKaydirmaYRef = useRef<number>(0);
 
-  const aktifSube = subeler.find((s) => s.id === atananSubeId || s.kimlik === atananSubeId) || null;
-  const gosterilenSubeAdi = aktifSube?.ad || aktifKullanici?.isletme_adi || `Şube (${atananSubeId})`;
+  const gosterilenSubeAdi =
+    aktifSube?.ad ||
+    (subeYukleniyor ? 'Şube yükleniyor...' : 'Tanımlı şube bulunamadı');
   const subeAcikMi = aktifSube?.acik_mi !== false;
   const aktifSiparisSayisi = siparisler.filter(
     (s) => s.durum !== 'teslim_edildi' && s.durum !== 'iptal'
@@ -105,14 +114,15 @@ export const SubeYoneticisiPaneli: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!rolYetkiliMi || !atananSubeId) {
+    if (!subeHazirMi || !aktifSubeId) {
       setSiparisler([]);
       oncekiSayiRef.current = null;
       subeSireniniDurdur();
       return;
     }
+    oncekiSayiRef.current = null;
     const durdur = subeSiparisleriniCanliDinle(
-      atananSubeId,
+      aktifSubeId,
       (liste) => {
         if (oncekiSayiRef.current !== null && liste.length > oncekiSayiRef.current) {
           subeSireniniBaslat();
@@ -129,26 +139,26 @@ export const SubeYoneticisiPaneli: React.FC = () => {
       oncekiSayiRef.current = null;
       subeSireniniDurdur();
     };
-  }, [rolYetkiliMi, atananSubeId]);
+  }, [subeHazirMi, aktifSubeId]);
 
   const canliYayinToggle = async () => {
-    if (!aktifSube || !atananSubeId) return;
+    if (!aktifSube || !aktifSubeId) return;
     const yeniDurum = !aktifSube.canli_yayin_aktif_mi;
-    await subeGuncelle(atananSubeId, { canli_yayin_aktif_mi: yeniDurum });
+    await subeGuncelle(aktifSubeId, { canli_yayin_aktif_mi: yeniDurum });
   };
 
   const subeDurumDegistir = async (yeniDurum: boolean) => {
-    if (!atananSubeId) return false;
-    return await subeGuncelle(atananSubeId, { acik_mi: yeniDurum });
+    if (!aktifSubeId) return false;
+    return await subeGuncelle(aktifSubeId, { acik_mi: yeniDurum });
   };
 
   const subeSaatleriKaydet = async (ayarlar: SubeAyarGuncellemesi) => {
-    if (!atananSubeId) return false;
-    return await subeGuncelle(atananSubeId, ayarlar);
+    if (!aktifSubeId) return false;
+    return await subeGuncelle(aktifSubeId, ayarlar);
   };
 
   const subeAcikKapaliToggle = async () => {
-    if (!atananSubeId || durumGuncelleniyor) return;
+    if (!aktifSubeId || durumGuncelleniyor) return;
     setDurumGuncelleniyor(true);
     try {
       await subeDurumDegistir(!subeAcikMi);
@@ -165,7 +175,9 @@ export const SubeYoneticisiPaneli: React.FC = () => {
   const mobilLogoSrc = !logoHatali ? aktifSube?.gorsel || '/marka_logosu.jpg' : '';
   const mobilAltBaslik = aktifSube?.ilce
     ? `${aktifSube.ilce}, Afyonkarahisar`
-    : `Şube Müdürü: ${aktifKullanici?.ad_soyad}`;
+    : aktifSubeId
+      ? `Şube Müdürü: ${aktifKullanici?.ad_soyad}`
+      : 'Aktif şube bekleniyor';
 
   return (
     <div className="min-h-screen bg-[#180A1F] text-white flex flex-col">
@@ -185,9 +197,27 @@ export const SubeYoneticisiPaneli: React.FC = () => {
             )}
           </div>
           <div className="min-w-0">
-            <h1 className="font-bold text-sm text-white truncate leading-tight">
-              {gosterilenSubeAdi}
-            </h1>
+            {subeler.length > 1 ? (
+              <select
+                aria-label="Aktif şube seçimi"
+                value={aktifSubeId}
+                onChange={(e) => subeSec(e.target.value)}
+                className="bg-[#2A102E] border border-[#521E5C] rounded-lg px-2 py-0.5 text-xs font-bold text-white max-w-[175px] truncate focus:outline-none focus:border-[#DDAF53]"
+              >
+                {subeler.map((s) => {
+                  const sId = s.id || s.kimlik || '';
+                  return (
+                    <option key={sId} value={sId}>
+                      {s.ad}
+                    </option>
+                  );
+                })}
+              </select>
+            ) : (
+              <h1 className="font-bold text-sm text-white truncate leading-tight">
+                {gosterilenSubeAdi}
+              </h1>
+            )}
             <p className="text-[11px] text-[#A872B5] truncate leading-tight mt-0.5">
               {mobilAltBaslik}
             </p>
@@ -197,7 +227,7 @@ export const SubeYoneticisiPaneli: React.FC = () => {
         <button
           type="button"
           onClick={subeAcikKapaliToggle}
-          disabled={durumGuncelleniyor}
+          disabled={durumGuncelleniyor || !aktifSubeId}
           className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${
             subeAcikMi
               ? 'bg-emerald-950/70 border-emerald-500/80 text-emerald-300'
@@ -210,16 +240,23 @@ export const SubeYoneticisiPaneli: React.FC = () => {
         </button>
       </header>
 
-      {/* Masaüstü Üst Çubuk (Korundu) */}
-      <header className="hidden lg:flex bg-[#220E29] border-b border-[#3E1646] px-6 py-3 items-center justify-between gap-2 shadow-lg">
+      {/* Masaüstü Üst Çubuk */}
+      <header className="hidden lg:flex bg-[#220E29] border-b border-[#3E1646] px-6 py-3 items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-[#6D237A] flex items-center justify-center text-[#DDAF53] font-bold text-base shadow-md shrink-0">
             ŞM
           </div>
           <div className="min-w-0">
-            <h1 className="font-bold text-sm text-white truncate">
-              {gosterilenSubeAdi}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="font-bold text-sm text-white truncate">
+                {gosterilenSubeAdi}
+              </h1>
+              {aktifSubeId && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#180A1F] border border-[#521E5C] text-[#DDAF53] font-mono">
+                  {aktifSubeId}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-[#A872B5] truncate">
               Şube Müdürü: <strong className="text-white">{aktifKullanici?.ad_soyad}</strong>
             </p>
@@ -227,6 +264,26 @@ export const SubeYoneticisiPaneli: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
+          {subeler.length > 1 && (
+            <div className="flex items-center gap-2 bg-[#180A1F] border border-[#521E5C] rounded-xl px-2.5 py-1.5">
+              <Store className="w-3.5 h-3.5 text-[#DDAF53] shrink-0" />
+              <select
+                aria-label="Aktif şubeyi değiştir"
+                value={aktifSubeId}
+                onChange={(e) => subeSec(e.target.value)}
+                className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
+              >
+                {subeler.map((s) => {
+                  const sId = s.id || s.kimlik || '';
+                  return (
+                    <option key={sId} value={sId} className="bg-[#220E29] text-white">
+                      {s.ad} {s.ilce ? `(${s.ilce})` : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          )}
           <SubeZilButonu />
           <button
             type="button"
@@ -241,6 +298,15 @@ export const SubeYoneticisiPaneli: React.FC = () => {
       </header>
 
       <main className="flex-1 p-3.5 sm:p-5 lg:p-6 pb-24 lg:pb-6 max-w-7xl mx-auto w-full space-y-4 lg:space-y-6">
+        {!subeYukleniyor && !aktifSubeId && (
+          <div className="p-3.5 rounded-2xl bg-amber-950/60 border border-amber-500/50 text-amber-200 text-xs flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>
+              Merkez veritabanındaki <code className="font-mono text-white">gel_al_subeleri</code>{' '}
+              koleksiyonunda aktif şube bulunamadı. Lütfen önce merkez panelden bir şube tanımlayın.
+            </span>
+          </div>
+        )}
         <ApkGuncellemeUyarisi />
         {/* 🚨 Sürekli Çalan Siren Acil Uyarı & Susturma Bandı */}
         {sirenCaliyor && (
@@ -286,7 +352,7 @@ export const SubeYoneticisiPaneli: React.FC = () => {
               onDurumDegistir={subeDurumDegistir}
               onSaatleriKaydet={subeSaatleriKaydet}
               onKapakGuncelle={async (yeniUrl) => {
-                await subeGuncelle(atananSubeId, { gorsel: yeniUrl });
+                if (aktifSubeId) await subeGuncelle(aktifSubeId, { gorsel: yeniUrl });
               }}
             />
           ) : (
@@ -353,7 +419,7 @@ export const SubeYoneticisiPaneli: React.FC = () => {
                 onDurumDegistir={subeDurumDegistir}
                 onSaatleriKaydet={subeSaatleriKaydet}
                 onKapakGuncelle={async (yeniUrl) => {
-                  await subeGuncelle(atananSubeId, { gorsel: yeniUrl });
+                  if (aktifSubeId) await subeGuncelle(aktifSubeId, { gorsel: yeniUrl });
                 }}
               />
             ) : (
@@ -412,7 +478,7 @@ export const SubeYoneticisiPaneli: React.FC = () => {
           {(aktifSekme === 'tedarik_kazanc' ||
             (aktifSekme === 'subem' && masaustuSekmesi === 'tedarik_kazanc')) && (
             <SubeTedarikVeKazanc
-              subeId={atananSubeId}
+              subeId={aktifSubeId}
               subeAdi={gosterilenSubeAdi}
               urunler={urunler}
               siparisler={siparisler}
@@ -421,11 +487,16 @@ export const SubeYoneticisiPaneli: React.FC = () => {
           )}
 
           {aktifSekme === 'stoklar' && (
-            <SubeStokYonetimi subeId={atananSubeId} urunler={urunler} onStokGuncellendi={() => {}} />
+            <SubeStokYonetimi
+              subeId={aktifSubeId}
+              subeAdi={gosterilenSubeAdi}
+              urunler={urunler}
+              onStokGuncellendi={() => {}}
+            />
           )}
 
           {(aktifSekme === 'siparisler' || aktifSekme === 'subem') && (
-            <SubeSiparisYonetimi subeId={atananSubeId} />
+            <SubeSiparisYonetimi subeId={aktifSubeId} />
           )}
         </div>
       </main>

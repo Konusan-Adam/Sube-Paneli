@@ -129,11 +129,6 @@ export async function veritabanindanKullaniciGirisYaptir(
       return { kullanici: null, hata: 'Telefon numarası veya şifre hatalı.' };
     }
 
-    // Şube müdürü mutlaka atanmış bir şubeye sahip olmalıdır
-    if (!bulunan.sube_id || !String(bulunan.sube_id).trim()) {
-      return { kullanici: null, hata: YETKISIZ_GIRIS_MESAJI };
-    }
-
     // Hassas alanları oturum nesnesinden ayıkla
     const { sifre: _sifre, parola: _parola, guvenlik_cevabi: _cevap, ...oturumKullanicisi } = bulunan;
     return {

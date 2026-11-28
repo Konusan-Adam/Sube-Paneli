@@ -195,11 +195,12 @@ export function androidZilAyariniSenkronizeEt(): void {
 
 export function androidOturumBildir(
   kullanici: Pick<Kullanici, 'id' | 'kimlik' | 'ad_soyad' | 'rol' | 'sube_id'>,
-  firebaseBelirtec = ''
+  firebaseBelirtec = '',
+  gercekSubeId = ''
 ): void {
   const kopru = kopruyuAl();
   if (!kopru?.oturumAyarla) return;
-  const subeId = String(kullanici.sube_id || '').trim();
+  const subeId = String(gercekSubeId || kullanici.sube_id || '').trim();
   if (!subeId) return;
 
   try {

@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { Package, Plus, Minus, AlertTriangle, PackagePlus } from 'lucide-react';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
-import { belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
+import { subeUrunStokGuncelle } from '@/src/MalzemeCekmeceleri/Sube/subeStokServisi';
 import { SubeTedarikGirisModali } from './SubeTedarikGirisModali';
 
 interface Props {
@@ -25,21 +23,15 @@ export const SubeStokYonetimi: React.FC<Props> = ({
 
   const stokDegistir = async (urun: SubeUrunu, miktarDegisimi: number) => {
     if (urun.sube_id !== subeId) return;
-    const yeniStok = Math.max(0, urun.stok_adedi + miktarDegisimi);
     setStokHatasi('');
     setIslemdeId(urun.id);
     try {
-      if (canliFirebaseAktifMi()) {
-        const ok = await belgeKaydet('sube_stoklari', urun.id, { stok_adedi: yeniStok });
-        if (!ok) {
-          setStokHatasi('Stok güncellenemedi. Veritabanı yazma yetkisini kontrol edin.');
-          return;
-        }
+      const sonuc = await subeUrunStokGuncelle(subeId, urun, miktarDegisimi);
+      if (!sonuc.basarili) {
+        setStokHatasi(sonuc.hataMesaji || 'Stok güncellenemedi.');
+        return;
       }
       onStokGuncellendi();
-    } catch (err) {
-      console.warn('Stok güncellenemedi:', err);
-      setStokHatasi(firebaseHatasiniTurkcelestir(err, 'Stok güncellenemedi.'));
     } finally {
       setIslemdeId(null);
     }

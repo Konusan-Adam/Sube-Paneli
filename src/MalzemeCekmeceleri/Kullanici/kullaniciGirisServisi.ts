@@ -3,7 +3,29 @@ import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi, firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { telefonGecerliMi, telefonuStandartlastir } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
+import {
+  basarisizGirisDenemesiKaydet,
+  botTuzagiTetiklendiMi,
+  formAcilisSuresiGecerliMi,
+  girisDenemeSayaciniSifirla,
+  girisKilitDurumunuAl,
+} from '@/src/MalzemeCekmeceleri/Dogrulama/girisGuvenligi';
+import {
+  YETKILI_SUBE_ROLLERI,
+  YETKISIZ_GIRIS_MESAJI,
+  kullaniciOnayliMi,
+  subeMuduruRoluGecerliMi,
+  yetkiliSubeKullanicisiMi,
+} from './oturumYetkiKoruyucu';
 import { telefonStandartCekirdek } from './telefonYardimcisi';
+
+export {
+  YETKILI_SUBE_ROLLERI,
+  YETKISIZ_GIRIS_MESAJI,
+  kullaniciOnayliMi,
+  subeMuduruRoluGecerliMi,
+  yetkiliSubeKullanicisiMi,
+};
 
 type GuvenlikliKullanici = Kullanici & {
   sifre?: string | number;
@@ -12,29 +34,14 @@ type GuvenlikliKullanici = Kullanici & {
   guvenlik_cevabi?: string;
 };
 
-export const YETKILI_SUBE_ROLLERI = ['sube_muduru', 'sube_admin'] as const;
-export const YETKISIZ_ROLLER = new Set([
-  'super_admin',
-  'yonetici',
-  'musteri',
-  'mutfak',
-  'ev_mutfagi',
-  'ticari_restoran',
-  'kurye',
-]);
-
-export const YETKISIZ_GIRIS_MESAJI = 'Yetkisiz giriş denemesi.';
-
-export function subeMuduruRoluGecerliMi(rol: string | undefined | null): boolean {
-  if (!rol) return false;
-  const temizRol = rol.trim();
-  if (YETKISIZ_ROLLER.has(temizRol)) return false;
-  return temizRol === 'sube_muduru' || temizRol === 'sube_admin';
+export interface GirisGuvenlikKontrolu {
+  tuzakDegeri?: string;
+  formAcilisZamani?: number;
 }
 
 export function subeKullaniciBelgeIdOlustur(
   telefon: string,
-  rol: 'sube_muduru' | 'sube_admin' = 'sube_muduru'
+  rol: (typeof YETKILI_SUBE_ROLLERI)[number] = 'sube_muduru'
 ): string {
   const standart05 = telefonuStandartlastir(telefon);
   return `${standart05}_${rol}`;
@@ -47,13 +54,11 @@ async function sadeceSubeMuduruBelgesiGetir(
   const cekirdek10 = telefonStandartCekirdek(telefon);
   if (!standart05 || standart05.length !== 11 || !cekirdek10) return null;
 
-  // 1. Önce bileşik doküman anahtarlarını doğrudan kontrol et: 05XXXXXXXXX_sube_muduru -> _sube_admin
-  const adayBelgeIdleri = [
-    `${standart05}_sube_muduru`,
-    `${standart05}_sube_admin`,
-    `${cekirdek10}_sube_muduru`,
-    `${cekirdek10}_sube_admin`,
-  ];
+  // 1. Önce bileşik doküman anahtarlarını doğrudan kontrol et
+  const adayBelgeIdleri: string[] = [];
+  for (const rol of YETKILI_SUBE_ROLLERI) {
+    adayBelgeIdleri.push(`${standart05}_${rol}`, `${cekirdek10}_${rol}`);
+  }
 
   for (const belgeId of adayBelgeIdleri) {
     const kayit = await belgeGetir<GuvenlikliKullanici>('kullanicilar', belgeId);
@@ -62,12 +67,11 @@ async function sadeceSubeMuduruBelgesiGetir(
     }
   }
 
-  // 2. Bileşik ID ile bulunamazsa yalnızca sube_muduru / sube_admin rollerini sorgula
-  // (musteri, super_admin, yonetici, kurye, mutfak hesapları kesinlikle okunmaz)
+  // 2. Bileşik ID ile bulunamazsa yalnızca yetkili şube yöneticisi rollerini sorgula
   try {
     const rolSorgusu = query(
       collection(firebaseVeritabani, 'kullanicilar'),
-      where('rol', 'in', ['sube_muduru', 'sube_admin'])
+      where('rol', 'in', [...YETKILI_SUBE_ROLLERI])
     );
     const snap = await getDocs(rolSorgusu);
     for (const d of snap.docs) {
@@ -80,7 +84,7 @@ async function sadeceSubeMuduruBelgesiGetir(
       }
     }
   } catch (sorguHatasi) {
-    console.warn('Şube müdürü rol sorgusu uyarısı:', sorguHatasi);
+    console.warn('Şube yöneticisi rol sorgusu uyarısı:', sorguHatasi);
   }
 
   return null;
@@ -89,20 +93,64 @@ async function sadeceSubeMuduruBelgesiGetir(
 export interface GirisDogrulamaSonucu {
   kullanici: Kullanici | null;
   hata?: string;
+  kalanKilitSaniyesi?: number;
+}
+
+function basarisizHataMesajiOlustur(temelMesaj: string): GirisDogrulamaSonucu {
+  const durum = basarisizGirisDenemesiKaydet();
+  if (durum.kilitliMi) {
+    return {
+      kullanici: null,
+      kalanKilitSaniyesi: durum.kalanSaniye,
+      hata: `Çok fazla başarısız giriş denemesi. Güvenlik nedeniyle ${durum.kalanSaniye} saniye bekleyiniz.`,
+    };
+  }
+  return {
+    kullanici: null,
+    hata:
+      durum.kalanDeneme <= 2
+        ? `${temelMesaj} (Kalan deneme hakkı: ${durum.kalanDeneme})`
+        : temelMesaj,
+  };
 }
 
 export async function veritabanindanKullaniciGirisYaptir(
   telefon: string,
-  sifre: string
+  sifre: string,
+  guvenlik?: GirisGuvenlikKontrolu
 ): Promise<GirisDogrulamaSonucu> {
+  // 1. Hız sınırı / bekleme kilidi kontrolü
+  const kilitDurumu = girisKilitDurumunuAl();
+  if (kilitDurumu.kilitliMi) {
+    return {
+      kullanici: null,
+      kalanKilitSaniyesi: kilitDurumu.kalanSaniye,
+      hata: `Çok fazla başarısız giriş denemesi. Güvenlik nedeniyle ${kilitDurumu.kalanSaniye} saniye bekleyiniz.`,
+    };
+  }
+
+  // 2. Görünmez bot tuzağı (Honeypot) ve form açılış süresi kontrolü
+  if (guvenlik?.tuzakDegeri !== undefined && botTuzagiTetiklendiMi(guvenlik.tuzakDegeri)) {
+    return basarisizHataMesajiOlustur('Güvenlik doğrulaması başarısız oldu.');
+  }
+  if (
+    guvenlik?.formAcilisZamani !== undefined &&
+    !formAcilisSuresiGecerliMi(guvenlik.formAcilisZamani)
+  ) {
+    return basarisizHataMesajiOlustur(
+      'Lütfen formu çok hızlı göndermeyin; birkaç saniye bekleyip tekrar deneyin.'
+    );
+  }
+
+  // 3. Telefon ve şifre format doğrulaması
   const dogrulama = telefonGecerliMi(telefon);
   if (!dogrulama.gecerli) {
-    return { kullanici: null, hata: dogrulama.hata || 'Geçersiz telefon numarası.' };
+    return basarisizHataMesajiOlustur(dogrulama.hata || 'Geçersiz telefon numarası.');
   }
 
   const girilenSifre = sifre.trim();
   if (!girilenSifre) {
-    return { kullanici: null, hata: 'Lütfen şifrenizi giriniz.' };
+    return basarisizHataMesajiOlustur('Lütfen şifrenizi giriniz.');
   }
 
   if (!canliFirebaseAktifMi()) {
@@ -112,22 +160,31 @@ export async function veritabanindanKullaniciGirisYaptir(
   try {
     const kayit = await sadeceSubeMuduruBelgesiGetir(telefon);
     if (!kayit) {
-      return { kullanici: null, hata: 'Telefon numarası veya şifre hatalı.' };
+      return basarisizHataMesajiOlustur('Telefon numarası veya şifre hatalı.');
     }
 
     const { belgeId, kullanici: bulunan } = kayit;
 
-    // Rol izolasyonu: yalnızca sube_muduru (veya uyumlu sube_admin) kabul edilir
+    // 4. Rol izolasyonu: yalnızca Süper Admin tarafından tanımlı şube yöneticisi / admin rolleri
     if (!subeMuduruRoluGecerliMi(bulunan.rol)) {
-      return { kullanici: null, hata: YETKISIZ_GIRIS_MESAJI };
+      return basarisizHataMesajiOlustur(YETKISIZ_GIRIS_MESAJI);
     }
 
-    // Birebir şifre doğrulaması (sayısal/metin saklama farkını normalize et, bypass yok)
+    // 5. Süper Admin onay ve askı durumu denetimi
+    if (!kullaniciOnayliMi(bulunan)) {
+      return basarisizHataMesajiOlustur(
+        'Hesabınız henüz Süper Admin tarafından onaylanmamış veya askıya alınmıştır.'
+      );
+    }
+
+    // 6. Birebir şifre doğrulaması (bypass yok)
     const hamSifre = bulunan.sifre ?? bulunan.parola ?? '';
     const kayitliSifre = String(hamSifre).trim();
     if (!kayitliSifre || kayitliSifre !== girilenSifre) {
-      return { kullanici: null, hata: 'Telefon numarası veya şifre hatalı.' };
+      return basarisizHataMesajiOlustur('Telefon numarası veya şifre hatalı.');
     }
+
+    girisDenemeSayaciniSifirla();
 
     // Hassas alanları oturum nesnesinden ayıkla
     const { sifre: _sifre, parola: _parola, guvenlik_cevabi: _cevap, ...oturumKullanicisi } = bulunan;
@@ -155,7 +212,7 @@ export async function kullaniciGuvenlikSorusuGetir(
     if (!kayit) return null;
     const { belgeId, kullanici: bulunan } = kayit;
 
-    if (!subeMuduruRoluGecerliMi(bulunan.rol)) {
+    if (!yetkiliSubeKullanicisiMi(bulunan)) {
       return null;
     }
 

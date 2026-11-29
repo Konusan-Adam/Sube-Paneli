@@ -5,6 +5,7 @@ import {
   koleksiyonuCanliDinle,
   belgeKaydet,
 } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 
 function subeKaydiniNormallestir(sube: GelAlSubesi): GelAlSubesi {
   const gercekId = String(sube.id || sube.kimlik || '').trim();
@@ -98,7 +99,8 @@ export function gelAlSubeleriGetir(aktifMi: boolean = true): {
     guncelVeri: Partial<GelAlSubesi>
   ): Promise<boolean> => {
     const temizId = String(subeId || '').trim();
-    if (!temizId || !canliFirebaseAktifMi()) {
+    const yetki = yetkiliYazmaIzniniDogrula(temizId);
+    if (!yetki.yetkili || !temizId || !canliFirebaseAktifMi()) {
       return false;
     }
     const gecerliSube = subeler.some((s) => s.id === temizId || s.kimlik === temizId);

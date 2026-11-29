@@ -29,11 +29,17 @@ const JDK_BIN = jdkBinDizininiEkle();
 const KEYTOOL_YOLU = JDK_BIN ? path.join(JDK_BIN, 'keytool') : 'keytool';
 const JAVAC_YOLU = JDK_BIN ? path.join(JDK_BIN, 'javac') : 'javac';
 
+const paketBilgisi = JSON.parse(
+  fs.readFileSync(path.join(PROJE_KOKU, 'package.json'), 'utf8')
+);
 const UYGULAMA_KIMLIK = 'com.afyonevlezzetleri.sube';
 const UYGULAMA_ADI = 'Afyon Şube';
 const APK_DOSYA_ADI = 'afyon-sube.apk';
-const SURUM_KODU = 1;
-const SURUM_ADI = '1.0.0';
+const SURUM_ADI = String(paketBilgisi.version || '2.1.5').trim();
+const [surumMaj = 2, surumMin = 1, surumYama = 5] = SURUM_ADI
+  .split('.')
+  .map((parca) => parseInt(parca, 10) || 0);
+const SURUM_KODU = Math.max(1, surumMaj * 10000 + surumMin * 100 + surumYama);
 
 const ANDROID_ANA = __dirname;
 const KAYNAK_KLASORU = path.join(ANDROID_ANA, 'app', 'src', 'main');

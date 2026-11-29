@@ -11,6 +11,7 @@ import {
   firebaseHatasiniTurkcelestir,
   firebaseYetkiHatasiMi,
 } from '@/src/veritabani/firebaseHataMesaji';
+import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 
 function siparisleriTariheGoreSirala(liste: SubeSiparisi[]): SubeSiparisi[] {
   return [...liste].sort((a, b) => {
@@ -22,6 +23,8 @@ function siparisleriTariheGoreSirala(liste: SubeSiparisi[]): SubeSiparisi[] {
 
 export async function subeSiparisiOlustur(siparis: SubeSiparisi): Promise<boolean> {
   if (!siparis.sube_id) return false;
+  const yetki = yetkiliYazmaIzniniDogrula(siparis.sube_id);
+  if (!yetki.yetkili) return false;
   if (canliFirebaseAktifMi()) {
     return await belgeKaydet('sube_siparisleri', siparis.id, siparis);
   }
@@ -97,6 +100,8 @@ export async function anaSiparisDurumunuSenkronizeEt(
   siparisId: string,
   yeniDurum: SubeSiparisi['durum']
 ): Promise<boolean> {
+  const yetki = yetkiliYazmaIzniniDogrula();
+  if (!yetki.yetkili) return false;
   if (!canliFirebaseAktifMi() || !siparisId) return false;
   try {
     const anaSiparisRef = doc(firebaseVeritabani, 'siparisler', siparisId);
@@ -133,6 +138,8 @@ export async function subeSiparisiDurumGuncelle(
   siparisId: string,
   yeniDurum: SubeSiparisi['durum']
 ): Promise<boolean> {
+  const yetki = yetkiliYazmaIzniniDogrula();
+  if (!yetki.yetkili) return false;
   if (canliFirebaseAktifMi()) {
     const basarili = await belgeKaydet('sube_siparisleri', siparisId, { durum: yeniDurum });
     if (basarili) {
@@ -245,6 +252,10 @@ export async function subeSiparisiIptalEtVeStokIadeEt(
   siparisId: string,
   subeId: string
 ): Promise<{ basarili: boolean; hata?: string }> {
+  const yetki = yetkiliYazmaIzniniDogrula(subeId);
+  if (!yetki.yetkili) {
+    return { basarili: false, hata: yetki.hata || 'Bu işlem için yetkiniz yok.' };
+  }
   if (!canliFirebaseAktifMi() || !siparisId || !subeId) {
     return { basarili: false, hata: 'Geçersiz sipariş veya veritabanı bağlantısı.' };
   }

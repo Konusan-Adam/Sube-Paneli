@@ -171,6 +171,9 @@ export interface Kullanici {
   guvenlik_sorusu?: string;
   guvenlik_cevabi?: string;
   onayli_mi?: boolean;
+  onay_durumu?: string;
+  aktif_mi?: boolean;
+  askida_mi?: boolean;
   olusturma_tarihi?: string;
 }
 

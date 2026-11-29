@@ -13,7 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { kullaniciHafizasiKullan } from '@/src/OrtakHavuz/KullaniciHafizasi';
-import { subeMuduruRoluGecerliMi } from '@/src/MalzemeCekmeceleri/Kullanici/kullaniciGirisServisi';
+import { yetkiliSubeKullanicisiMi } from '@/src/MalzemeCekmeceleri/Kullanici/kullaniciGirisServisi';
 import { useSubeUrunleri } from '@/src/MalzemeCekmeceleri/Sube/useSubeUrunleri';
 import { subeSiparisleriniCanliDinle } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisServisi';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
@@ -44,9 +44,7 @@ export const SubeYoneticisiPaneli: React.FC = () => {
     subeGuncelle,
   } = kullaniciHafizasiKullan();
 
-  const rolYetkiliMi = Boolean(
-    aktifKullanici && subeMuduruRoluGecerliMi(aktifKullanici.rol)
-  );
+  const rolYetkiliMi = yetkiliSubeKullanicisiMi(aktifKullanici);
   const subeHazirMi = rolYetkiliMi && Boolean(aktifSubeId);
 
   const { urunler } = useSubeUrunleri(aktifSubeId, subeHazirMi);
@@ -243,8 +241,17 @@ export const SubeYoneticisiPaneli: React.FC = () => {
       {/* Masaüstü Üst Çubuk */}
       <header className="hidden lg:flex bg-[#220E29] border-b border-[#3E1646] px-6 py-3 items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-[#6D237A] flex items-center justify-center text-[#DDAF53] font-bold text-base shadow-md shrink-0">
-            ŞM
+          <div className="w-10 h-10 rounded-xl bg-[#180A1F] border border-[#DDAF53]/60 overflow-hidden flex items-center justify-center text-[#DDAF53] shadow-md shrink-0">
+            {mobilLogoSrc ? (
+              <img
+                src={mobilLogoSrc}
+                alt={gosterilenSubeAdi}
+                onError={() => setLogoHatali(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Store className="w-5 h-5 text-[#DDAF53]" />
+            )}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 import React from 'react';
 import { KullaniciSaglayici } from './OrtakHavuz/KullaniciHafizasi';
-import { SubeYoneticisiPaneli } from './VitrinOdasi/SubePaneli/SubeYoneticisiPaneli';
+import { SubeGirisKapisi } from './GirisKapisi/SubeGirisKapisi';
 
 interface HataSiniriState {
   hataMesaji: string | null;
@@ -47,7 +47,7 @@ export default function App() {
   return (
     <HataSiniri>
       <KullaniciSaglayici>
-        <SubeYoneticisiPaneli />
+        <SubeGirisKapisi />
       </KullaniciSaglayici>
     </HataSiniri>
   );

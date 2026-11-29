@@ -12,6 +12,10 @@ import {
 } from 'firebase/firestore';
 import { firebaseVeritabani, canliFirebaseAktifMi } from './FirebaseIstemcisi';
 import { firestoreHatasiniYonet, IslemTipi } from './FirebaseHataYoneticisi';
+import {
+  korumaliKoleksiyonMu,
+  yetkiliYazmaIzniniDogrula,
+} from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 export { canliFirebaseAktifMi };
 
 function yetkiHatasiMi(hata: unknown): boolean {
@@ -165,6 +169,14 @@ export function belgeyiCanliDinle<T>(
 }
 
 export async function belgeKaydet(koleksiyonAdi: string, belgeId: string, veri: any): Promise<boolean> {
+  if (korumaliKoleksiyonMu(koleksiyonAdi)) {
+    const hedefSubeId = typeof veri?.sube_id === 'string' ? veri.sube_id : undefined;
+    const yetki = yetkiliYazmaIzniniDogrula(hedefSubeId);
+    if (!yetki.yetkili) {
+      console.warn(`Yetkisiz yazma engellendi (${koleksiyonAdi}/${belgeId}):`, yetki.hata);
+      return false;
+    }
+  }
   const temizVeri = tanimsizAlanlariTemizle(veri);
   try {
     const docRef = doc(firebaseVeritabani, koleksiyonAdi, belgeId);
@@ -197,6 +209,13 @@ export async function belgeGetir<T>(koleksiyonAdi: string, belgeId: string): Pro
 }
 
 export async function belgeSil(koleksiyonAdi: string, belgeId: string): Promise<boolean> {
+  if (korumaliKoleksiyonMu(koleksiyonAdi)) {
+    const yetki = yetkiliYazmaIzniniDogrula();
+    if (!yetki.yetkili) {
+      console.warn(`Yetkisiz silme engellendi (${koleksiyonAdi}/${belgeId}):`, yetki.hata);
+      return false;
+    }
+  }
   try {
     const docRef = doc(firebaseVeritabani, koleksiyonAdi, belgeId);
     await deleteDoc(docRef);
@@ -211,6 +230,14 @@ export async function belgeSil(koleksiyonAdi: string, belgeId: string): Promise<
 }
 
 export async function belgeEkle(koleksiyonAdi: string, veri: any): Promise<string | null> {
+  if (korumaliKoleksiyonMu(koleksiyonAdi)) {
+    const hedefSubeId = typeof veri?.sube_id === 'string' ? veri.sube_id : undefined;
+    const yetki = yetkiliYazmaIzniniDogrula(hedefSubeId);
+    if (!yetki.yetkili) {
+      console.warn(`Yetkisiz ekleme engellendi (${koleksiyonAdi}):`, yetki.hata);
+      return null;
+    }
+  }
   const temizVeri = tanimsizAlanlariTemizle(veri);
   try {
     const kolRef = collection(firebaseVeritabani, koleksiyonAdi);

@@ -10,6 +10,7 @@ import {
 import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
 import { patronBildirimiEkle } from '@/src/MalzemeCekmeceleri/PatronBildirimServisi';
 import { hukukiOnayDamgalaVeKaydet } from '@/src/MalzemeCekmeceleri/Hukuki/hukukiDelilServisi';
+import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 
 export interface TedarikTeslimatGirdisi {
   subeId: string;
@@ -103,6 +104,10 @@ export async function mutfakYemekleriniGetir(mutfakId: string): Promise<{
 
 export async function tedarikciHakedisKaydet(hakedis: TedarikciHakedis): Promise<boolean> {
   if (!hakedis.sube_id) return false;
+  const yetki = yetkiliYazmaIzniniDogrula(hakedis.sube_id);
+  if (!yetki.yetkili) {
+    throw new Error(yetki.hata || 'Yetkisiz hak ediş yazma denemesi.');
+  }
   if (canliFirebaseAktifMi()) {
     await setDoc(doc(firebaseVeritabani, 'tedarikci_hakedisleri', hakedis.id), hakedis, {
       merge: true,
@@ -128,6 +133,10 @@ export async function tedarikciHakedisKaydet(hakedis: TedarikciHakedis): Promise
 export async function subeTedarikTeslimatiOnaylaVeKaydet(
   girdi: TedarikTeslimatGirdisi
 ): Promise<TedarikTeslimatSonucu> {
+  const yetki = yetkiliYazmaIzniniDogrula(girdi.subeId);
+  if (!yetki.yetkili) {
+    return { basarili: false, hata: yetki.hata || 'Bu işlem için yetkiniz yok.' };
+  }
   if (!canliFirebaseAktifMi()) {
     return { basarili: false, hata: 'Veritabanı bağlantısı aktif değil.' };
   }
@@ -306,6 +315,8 @@ export async function tedarikciHakedisDurumuGuncelle(
   hakedisId: string,
   yeniDurum: 'onaylandi' | 'odendi' | 'beklemede' | 'reddedildi'
 ): Promise<boolean> {
+  const yetki = yetkiliYazmaIzniniDogrula();
+  if (!yetki.yetkili) return false;
   if (canliFirebaseAktifMi()) {
     return belgeKaydet('tedarikci_hakedisleri', hakedisId, { durum: yeniDurum });
   }

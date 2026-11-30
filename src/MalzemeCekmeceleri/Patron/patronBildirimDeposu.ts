@@ -1,0 +1,55 @@
+import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
+import { belgeKaydet, belgeSil } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { masaustuBildirimGonder } from './masaustuBildirimServisi';
+import { BildirimEklemeSecenekleri, PatronBildirimTuru, PatronBildirimi } from './patronBildirimTipleri';
+import { patronZilSesiCal } from './patronSesBildirimMotoru';
+
+export const YEREL_PATRON_BILDIRIMLERI_KEY = 'afyon_patron_canli_bildirimler_v1';
+
+const olayTetikle = (detay: PatronBildirimi | null) => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('afyon_patron_yeni_bildirim', { detail: detay }));
+};
+
+export const patronBildirimleriniGetir = (): PatronBildirimi[] => {
+  try {
+    const kayitli = localStorage.getItem(YEREL_PATRON_BILDIRIMLERI_KEY);
+    return kayitli ? JSON.parse(kayitli) : [];
+  } catch { return []; }
+};
+
+export const patronBildirimiEkle = (
+  tur: PatronBildirimTuru, baslik: string, detay: string, ilgiliKimlik?: string, secenekler?: BildirimEklemeSecenekleri
+): PatronBildirimi => {
+  const yeni: PatronBildirimi = {
+    id: `bildirim_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    tur, baslik, detay, tarihSaat: new Date().toLocaleString('tr-TR'), okundu_mu: false, ilgiliKimlik,
+    ...(secenekler?.hedefSekme ? { hedefSekme: secenekler.hedefSekme } : {}),
+    ...(secenekler?.subeId ? { subeId: secenekler.subeId } : {}),
+  };
+  try {
+    const mevcut = [yeni, ...patronBildirimleriniGetir()].slice(0, 100);
+    localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(mevcut));
+    if (canliFirebaseAktifMi()) belgeKaydet('patron_bildirimleri', yeni.id, yeni).catch(() => {});
+    if (!secenekler?.sessizMi) { patronZilSesiCal(); masaustuBildirimGonder(baslik, detay); }
+    olayTetikle(yeni);
+  } catch (e) { console.error('Patron bildirimi kaydedilemedi:', e); }
+  return yeni;
+};
+
+export const patronBildirimleriniOkunduIsaretle = (): void => {
+  try {
+    const guncel = patronBildirimleriniGetir().map((b) => ({ ...b, okundu_mu: true }));
+    localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(guncel));
+    if (canliFirebaseAktifMi()) guncel.forEach((b) => belgeKaydet('patron_bildirimleri', b.id, { okundu_mu: true }).catch(() => {}));
+    olayTetikle(null);
+  } catch {}
+};
+
+export const patronBildirimiSil = (id: string): void => {
+  try {
+    const guncel = patronBildirimleriniGetir().filter((b) => b.id !== id);
+    localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(guncel));
+    if (canliFirebaseAktifMi()) belgeSil('patron_bildirimleri', id).catch(() => {});
+    olayTetikle(null);
+  } catch {}
+};

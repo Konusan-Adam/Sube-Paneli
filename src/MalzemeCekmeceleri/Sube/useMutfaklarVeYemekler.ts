@@ -1,55 +1,58 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MutfakTipi, YemekTipi } from '@/src/veritabani/VeriTipleri';
-import { tumMutfaklariCanliDinle, tumYemekleriCanliDinle } from './mutfaklarVeYemeklerServisi';
+import { mutfaginYemekleriniGetir, tumMutfaklariCanliDinle } from './mutfaklarVeYemeklerServisi';
+
+const SAYFA_BASINA_MUTFAK = 12;
 
 export function useMutfaklarVeYemekler(aktifMi = true) {
   const [mutfaklar, setMutfaklar] = useState<MutfakTipi[]>([]);
-  const [yemekler, setYemekler] = useState<YemekTipi[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState('');
-  const [seciliMutfakId, setSeciliMutfakId] = useState('tumu');
   const [aramaMetni, setAramaMetni] = useState('');
+  const [sayfa, setSayfa] = useState(1);
+  const [acikMutfakId, setAcikMutfakId] = useState<string | null>(null);
+  const [yemekOnbellegi, setYemekOnbellegi] = useState<Record<string, YemekTipi[]>>({});
+  const [yuklenenMutfakId, setYuklenenMutfakId] = useState<string | null>(null);
+  const [yemekHatasi, setYemekHatasi] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!aktifMi) return;
     setYukleniyor(true); setHata('');
-    let mOk = false; let yOk = false;
-    const bitir = () => { if (mOk && yOk) setYukleniyor(false); };
-    const u1 = tumMutfaklariCanliDinle((l) => { setMutfaklar(l); mOk = true; bitir(); }, (e) => { setHata(e); mOk = true; bitir(); });
-    const u2 = tumYemekleriCanliDinle((l) => { setYemekler(l); yOk = true; bitir(); }, (e) => { setHata(e); yOk = true; bitir(); });
-    return () => { u1(); u2(); };
+    return tumMutfaklariCanliDinle(
+      (liste) => { setMutfaklar(liste); setYukleniyor(false); },
+      (mesaj) => { setHata(mesaj); setYukleniyor(false); }
+    );
   }, [aktifMi]);
 
-  const mutfakBilgiHaritasi = useMemo(() => {
-    const map = new Map<string, MutfakTipi>();
-    mutfaklar.forEach((m) => { if (m.id) map.set(m.id, m); if (m.kimlik) map.set(m.kimlik, m); });
-    return map;
-  }, [mutfaklar]);
-
-  const yemekSayisiHaritasi = useMemo(() => {
-    const sayac = new Map<string, number>();
-    yemekler.forEach((y) => sayac.set(y.mutfak_id, (sayac.get(y.mutfak_id) || 0) + 1));
-    return sayac;
-  }, [yemekler]);
-
   const arama = aramaMetni.trim().toLocaleLowerCase('tr');
-  const filtrelenmisMutfaklar = useMemo(
-    () => !arama ? mutfaklar : mutfaklar.filter((m) => (m.ad || '').toLocaleLowerCase('tr').includes(arama) || (m.ilce || '').toLocaleLowerCase('tr').includes(arama)),
+  const filtrelenmis = useMemo(
+    () => !arama ? mutfaklar : mutfaklar.filter((m) => [m.ad, m.ilce, m.mahalle].some((a) => (a || '').toLocaleLowerCase('tr').includes(arama))),
     [mutfaklar, arama]
   );
 
-  const filtrelenmisYemekler = useMemo(() => yemekler.filter((y) => {
-    if (seciliMutfakId !== 'tumu') {
-      const s = mutfakBilgiHaritasi.get(seciliMutfakId);
-      if (y.mutfak_id !== seciliMutfakId && y.mutfak_id !== s?.kimlik && y.mutfak_id !== s?.id) return false;
-    }
-    if (!arama) return true;
-    const mAd = (mutfakBilgiHaritasi.get(y.mutfak_id)?.ad || '').toLocaleLowerCase('tr');
-    return y.baslik.toLocaleLowerCase('tr').includes(arama) || y.kategori.toLocaleLowerCase('tr').includes(arama) || mAd.includes(arama);
-  }), [yemekler, seciliMutfakId, arama, mutfakBilgiHaritasi]);
+  useEffect(() => { setSayfa(1); }, [arama]);
+  const toplamSayfa = Math.max(1, Math.ceil(filtrelenmis.length / SAYFA_BASINA_MUTFAK));
+  const guvenliSayfa = Math.min(sayfa, toplamSayfa);
+  const sayfaMutfaklari = useMemo(
+    () => filtrelenmis.slice((guvenliSayfa - 1) * SAYFA_BASINA_MUTFAK, guvenliSayfa * SAYFA_BASINA_MUTFAK),
+    [filtrelenmis, guvenliSayfa]
+  );
+
+  const mutfakAcKapat = async (mutfak: MutfakTipi) => {
+    const mId = mutfak.id || mutfak.kimlik || '';
+    if (!mId) return;
+    if (acikMutfakId === mId) return setAcikMutfakId(null);
+    setAcikMutfakId(mId);
+    if (yemekOnbellegi[mId] || yuklenenMutfakId === mId) return;
+    setYuklenenMutfakId(mId);
+    const { yemekler, hata: yHata } = await mutfaginYemekleriniGetir([mId, mutfak.kimlik || '']);
+    setYemekOnbellegi((prev) => ({ ...prev, [mId]: yemekler }));
+    if (yHata) setYemekHatasi((prev) => ({ ...prev, [mId]: yHata }));
+    setYuklenenMutfakId((cur) => (cur === mId ? null : cur));
+  };
 
   return {
-    mutfaklar, filtrelenmisMutfaklar, filtrelenmisYemekler, mutfakBilgiHaritasi, yemekSayisiHaritasi,
-    yukleniyor, hata, seciliMutfakId, setSeciliMutfakId, aramaMetni, setAramaMetni, toplamYemek: yemekler.length,
+    sayfaMutfaklari, toplamMutfak: filtrelenmis.length, yukleniyor, hata, aramaMetni, setAramaMetni,
+    sayfa: guvenliSayfa, toplamSayfa, setSayfa, acikMutfakId, yemekOnbellegi, yuklenenMutfakId, yemekHatasi, mutfakAcKapat,
   };
 }

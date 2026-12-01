@@ -1,4 +1,4 @@
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, getDocs, onSnapshot, query, where } from 'firebase/firestore';
 import { MutfakTipi, YemekTipi } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi, firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
@@ -23,32 +23,32 @@ export function tumMutfaklariCanliDinle(
   );
 }
 
-export function tumYemekleriCanliDinle(
-  veriGuncellendi: (yemekler: YemekTipi[]) => void,
-  hataOldu: (mesaj: string) => void
-): () => void {
-  if (!canliFirebaseAktifMi()) return () => {};
-  return onSnapshot(
-    collection(firebaseVeritabani, 'yemekler'),
-    (snap) => {
-      const liste = snap.docs
-        .map((d) => {
-          const v = d.data() as YemekTipi;
-          return {
-            ...v,
-            id: v.id || d.id,
-            mutfak_id: v.mutfak_id || '',
-            baslik: v.baslik || '',
-            aciklama: v.aciklama || '',
-            kategori: v.kategori || 'Ev Yemekleri',
-            gorsel_url: v.gorsel_url || '',
-            fiyat: Number(v.fiyat) || 0,
-          };
-        })
-        .filter((y) => Boolean(y.baslik))
-        .sort((a, b) => (a.baslik || '').localeCompare(b.baslik || '', 'tr'));
-      veriGuncellendi(liste);
-    },
-    (err) => hataOldu(firebaseHatasiniTurkcelestir(err, 'Yemek listesi yüklenemedi.'))
-  );
+export async function mutfaginYemekleriniGetir(
+  kimlikler: string[]
+): Promise<{ yemekler: YemekTipi[]; hata?: string }> {
+  const benzersiz = Array.from(new Set(kimlikler.map((k) => k.trim()).filter(Boolean))).slice(0, 10);
+  if (!canliFirebaseAktifMi() || benzersiz.length === 0) return { yemekler: [] };
+  try {
+    const q = query(collection(firebaseVeritabani, 'yemekler'), where('mutfak_id', 'in', benzersiz));
+    const snap = await getDocs(q);
+    const liste = snap.docs
+      .map((d) => {
+        const v = d.data() as YemekTipi;
+        return {
+          ...v,
+          id: v.id || d.id,
+          mutfak_id: v.mutfak_id || '',
+          baslik: v.baslik || '',
+          aciklama: v.aciklama || '',
+          kategori: v.kategori || 'Ev Yemekleri',
+          gorsel_url: v.gorsel_url || '',
+          fiyat: Number(v.fiyat) || 0,
+        };
+      })
+      .filter((y) => Boolean(y.baslik))
+      .sort((a, b) => (a.baslik || '').localeCompare(b.baslik || '', 'tr'));
+    return { yemekler: liste };
+  } catch (err) {
+    return { yemekler: [], hata: firebaseHatasiniTurkcelestir(err, 'Mutfağın yemekleri yüklenemedi.') };
+  }
 }

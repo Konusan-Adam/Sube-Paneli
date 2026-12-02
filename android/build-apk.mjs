@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apkImzalaNode, zipArsiviOlustur, zipGirdileriniOku } from './apkImzalayici.mjs';
+import { ikiliManifestSurumuGuncelle, kaynakManifestSurumuGuncelle } from './manifestYama.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -439,9 +440,15 @@ function sablonUzerindenDerle() {
   klasorTemizleVeOlustur(GECICI_KLASORU);
   fs.mkdirSync(CIKTI_KLASORU, { recursive: true });
 
-  const mevcutGirdiler = zipGirdileriniOku(fs.readFileSync(kaynakSablonYolu)).filter(
-    (g) => !g.ad.startsWith('assets/www/') && !g.ad.startsWith('META-INF/')
-  );
+  const mevcutGirdiler = zipGirdileriniOku(fs.readFileSync(kaynakSablonYolu))
+    .filter((g) => !g.ad.startsWith('assets/www/') && !g.ad.startsWith('META-INF/'))
+    .map((g) => {
+      if (g.ad !== 'AndroidManifest.xml') return g;
+      return {
+        ad: g.ad,
+        acikVeri: ikiliManifestSurumuGuncelle(g.acikVeri, SURUM_KODU, SURUM_ADI),
+      };
+    });
 
   function varlikEkle(dizin, onEk) {
     for (const oge of fs.readdirSync(dizin, { withFileTypes: true })) {
@@ -537,6 +544,7 @@ function ciktiyiDogrulaVeMetaYaz(yontem) {
 }
 
 function calistir() {
+  kaynakManifestSurumuGuncelle(MANIFEST_YOLU, SURUM_KODU, SURUM_ADI);
   zilSesleriniHazirla();
   ikonlariHazirla();
   anahtarDeposunuHazirla();

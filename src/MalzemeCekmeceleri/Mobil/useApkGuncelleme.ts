@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { androidApkGuncelle, androidSurumBilgisiAl } from './AndroidKopruServisi';
-import { GuncellemeBilgisi, githubdanGuncellemeKontrolEt, sunucudanGuncellemeKontrolEt } from './apkSurumKontrolServisi';
+import { GuncellemeBilgisi, githubdanGuncellemeKontrolEt, sunucudanGuncellemeKontrolEt, surumKarsilastir } from './apkSurumKontrolServisi';
 
 export type { GuncellemeBilgisi };
 type OtaDurumu = 'bosta' | 'indiriliyor' | 'kurulum_baslatildi' | 'izin_gerekli' | 'hata';
@@ -14,7 +14,8 @@ export function useApkGuncelleme() {
   const kontrolEt = useCallback(async () => {
     const yerli = androidSurumBilgisiAl();
     if (!yerli?.native) return;
-    const bulunan = (await sunucudanGuncellemeKontrolEt(yerli)) || (await githubdanGuncellemeKontrolEt(yerli));
+    const [sunucu, github] = await Promise.all([sunucudanGuncellemeKontrolEt(yerli), githubdanGuncellemeKontrolEt(yerli)]);
+    const bulunan = github && sunucu ? (surumKarsilastir(github.yeniSurumAdi, sunucu.yeniSurumAdi) >= 0 ? github : sunucu) : (github || sunucu);
     if (bulunan) setGuncelleme(bulunan);
   }, []);
 

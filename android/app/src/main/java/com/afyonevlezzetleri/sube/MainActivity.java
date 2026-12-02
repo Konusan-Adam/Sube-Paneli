@@ -476,12 +476,36 @@ public class MainActivity extends Activity {
                         File geciciApk = new File(guncellemeKlasoru, "guncel.apk.tmp");
 
                         URL adres = new URL(parsed.toString());
-                        baglanti = (HttpURLConnection) adres.openConnection();
-                        baglanti.setConnectTimeout(15000);
-                        baglanti.setReadTimeout(60000);
-                        baglanti.setInstanceFollowRedirects(true);
-                        int kod = baglanti.getResponseCode();
-                        if (kod < 200 || kod >= 300) {
+                        int kod = -1;
+                        for (int yonlendirme = 0; yonlendirme < 6; yonlendirme++) {
+                            baglanti = (HttpURLConnection) adres.openConnection();
+                            baglanti.setConnectTimeout(15000);
+                            baglanti.setReadTimeout(60000);
+                            baglanti.setInstanceFollowRedirects(false);
+                            baglanti.setRequestProperty("User-Agent", "AfyonSubePaneli-Android");
+                            kod = baglanti.getResponseCode();
+                            if (kod == HttpURLConnection.HTTP_MOVED_PERM
+                                    || kod == HttpURLConnection.HTTP_MOVED_TEMP
+                                    || kod == HttpURLConnection.HTTP_SEE_OTHER
+                                    || kod == 307
+                                    || kod == 308) {
+                                String yeniKonum = baglanti.getHeaderField("Location");
+                                baglanti.disconnect();
+                                baglanti = null;
+                                if (yeniKonum == null || yeniKonum.trim().isEmpty()) {
+                                    break;
+                                }
+                                URL hedef = new URL(adres, yeniKonum.trim());
+                                if (!"https".equalsIgnoreCase(hedef.getProtocol())) {
+                                    tarayiciOlayGonder("afyon-ota-durum", "{\"durum\":\"hata\",\"mesaj\":\"Güvensiz yönlendirme engellendi.\"}");
+                                    return;
+                                }
+                                adres = hedef;
+                                continue;
+                            }
+                            break;
+                        }
+                        if (baglanti == null || kod < 200 || kod >= 300) {
                             tarayiciOlayGonder("afyon-ota-durum", "{\"durum\":\"hata\",\"mesaj\":\"Sunucu HTTP " + kod + "\"}");
                             return;
                         }

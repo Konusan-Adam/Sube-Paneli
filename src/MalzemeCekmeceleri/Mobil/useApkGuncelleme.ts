@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { androidApkGuncelle, androidSurumBilgisiAl } from './AndroidKopruServisi';
-import { GuncellemeBilgisi, githubdanGuncellemeKontrolEt, sunucudanGuncellemeKontrolEt, surumKarsilastir } from './apkSurumKontrolServisi';
+import { GuncellemeBilgisi, githubdanGuncellemeKontrolEt, kurulanEtiketiKaydet, sunucudanGuncellemeKontrolEt, surumKarsilastir } from './apkSurumKontrolServisi';
 
 export type { GuncellemeBilgisi };
 type OtaDurumu = 'bosta' | 'indiriliyor' | 'kurulum_baslatildi' | 'izin_gerekli' | 'hata';
+
+function semverMi(deger: string): boolean {
+  return /^v?\d+\.\d+\.\d+$/i.test(deger.trim());
+}
 
 export function useApkGuncelleme() {
   const [guncelleme, setGuncelleme] = useState<GuncellemeBilgisi | null>(null);
@@ -15,7 +19,9 @@ export function useApkGuncelleme() {
     const yerli = androidSurumBilgisiAl();
     if (!yerli?.native) return;
     const [sunucu, github] = await Promise.all([sunucudanGuncellemeKontrolEt(yerli), githubdanGuncellemeKontrolEt(yerli)]);
-    const bulunan = github && sunucu ? (surumKarsilastir(github.yeniSurumAdi, sunucu.yeniSurumAdi) >= 0 ? github : sunucu) : (github || sunucu);
+    const bulunan = github && sunucu
+      ? (semverMi(github.yeniSurumAdi) && surumKarsilastir(sunucu.yeniSurumAdi, github.yeniSurumAdi) > 0 ? sunucu : github)
+      : (github || sunucu);
     if (bulunan) setGuncelleme(bulunan);
   }, []);
 
@@ -27,7 +33,7 @@ export function useApkGuncelleme() {
       const detay = (olay as CustomEvent<{ durum?: string; mesaj?: string }>).detail;
       if (!detay) return;
       if (detay.durum === 'indiriliyor') { setOtaDurum('indiriliyor'); setOtaMesaj('Yeni APK indiriliyor...'); }
-      else if (detay.durum === 'kurulum_baslatildi') { setOtaDurum('kurulum_baslatildi'); setOtaMesaj('Kurulum penceresi açıldı.'); }
+      else if (detay.durum === 'kurulum_baslatildi') { kurulanEtiketiKaydet(guncelleme?.etiket); setOtaDurum('kurulum_baslatildi'); setOtaMesaj('Kurulum penceresi açıldı.'); }
       else if (detay.durum === 'hata') {
         setOtaDurum('hata');
         const ham = typeof detay.mesaj === 'string' ? detay.mesaj.trim() : '';
@@ -37,7 +43,7 @@ export function useApkGuncelleme() {
     };
     window.addEventListener('afyon-ota-durum', dinle);
     return () => window.removeEventListener('afyon-ota-durum', dinle);
-  }, []);
+  }, [guncelleme?.etiket]);
 
   const simdiGuncelle = () => {
     if (!guncelleme?.indirmeUrl) return;

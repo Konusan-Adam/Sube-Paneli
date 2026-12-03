@@ -36,11 +36,14 @@ const paketBilgisi = JSON.parse(
 const UYGULAMA_KIMLIK = 'com.afyonevlezzetleri.sube';
 const UYGULAMA_ADI = 'Afyon Şube';
 const APK_DOSYA_ADI = 'afyon-sube.apk';
-const SURUM_ADI = String(paketBilgisi.version || '2.1.5').trim();
-const [surumMaj = 2, surumMin = 1, surumYama = 5] = SURUM_ADI
+const PAKET_SURUM_ADI = String(paketBilgisi.version || '2.1.5').trim();
+const RELEASE_ETIKET = String(process.env.APK_ETIKET || process.env.VITE_GITHUB_RELEASE_TAG || '').trim();
+const SURUM_ADI = RELEASE_ETIKET || PAKET_SURUM_ADI;
+const [surumMaj = 2, surumMin = 1, surumYama = 5] = PAKET_SURUM_ADI
   .split('.')
   .map((parca) => parseInt(parca, 10) || 0);
-const SURUM_KODU = Math.max(1, surumMaj * 10000 + surumMin * 100 + surumYama);
+const CI_KOSU_NO = process.env.GITHUB_ACTIONS === 'true' ? (parseInt(process.env.GITHUB_RUN_NUMBER || '0', 10) || 0) : 0;
+const SURUM_KODU = Math.max(1, surumMaj * 10000 + surumMin * 100 + surumYama + CI_KOSU_NO);
 
 const ANDROID_ANA = __dirname;
 const KAYNAK_KLASORU = path.join(ANDROID_ANA, 'app', 'src', 'main');
@@ -231,7 +234,15 @@ function anahtarDeposunuHazirla() {
 function webDerlemesiniHazirla() {
   const distKlasoru = path.join(PROJE_KOKU, 'dist');
   console.log('1/4 Web arayüzü derleniyor (vite build)...');
-  execSync('npm run build', { cwd: PROJE_KOKU, stdio: 'inherit' });
+  execSync('npm run build', {
+    cwd: PROJE_KOKU,
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      VITE_GITHUB_RELEASE_TAG: RELEASE_ETIKET,
+      VITE_DERLEME_ZAMANI: new Date().toISOString(),
+    },
+  });
 
   if (!fs.existsSync(path.join(distKlasoru, 'index.html'))) {
     throw new Error('dist/index.html üretilemedi.');

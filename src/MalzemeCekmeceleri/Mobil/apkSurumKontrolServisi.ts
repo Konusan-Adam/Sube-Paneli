@@ -1,30 +1,19 @@
 import { AndroidSurumBilgisi, yerliAndroidOrtamindaMi } from './AndroidKopruServisi';
+import {
+  envDegeriAl, KURULAN_ETIKET_ANAHTARI, kurulanEtiketiKaydet, surumKarsilastir, VARSAYILAN_GITHUB_REPO,
+} from './surumYardimcisi';
 
-const VARSAYILAN_GITHUB_REPO = 'Konusan-Adam/Sube-Paneli';
+export { kurulanEtiketiKaydet, surumKarsilastir };
 
 export interface GuncellemeBilgisi {
   yeniSurumVar: boolean; mevcutSurumAdi: string; mevcutSurumKodu: number;
-  yeniSurumAdi: string; yeniSurumKodu: number; indirmeUrl: string; kaynak: 'sunucu' | 'github';
-}
-
-export function surumKarsilastir(a: string, b: string): number {
-  const pa = a.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const pb = b.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
-  }
-  return 0;
-}
-
-function sunucuTabanAdresiAl(): string {
-  const ozel = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL
-    ? String(import.meta.env.VITE_API_BASE_URL).trim().replace(/\/+$/, '') : '';
-  return ozel || (yerliAndroidOrtamindaMi() ? 'https://ais-pre-n7odpzo4uwztdphrws42tc-546261314622.europe-west2.run.app' : '');
+  yeniSurumAdi: string; yeniSurumKodu: number; indirmeUrl: string; kaynak: 'sunucu' | 'github'; etiket?: string;
 }
 
 export async function sunucudanGuncellemeKontrolEt(yerli: AndroidSurumBilgisi): Promise<GuncellemeBilgisi | null> {
   try {
-    const taban = sunucuTabanAdresiAl();
+    const ozel = envDegeriAl('VITE_API_BASE_URL').replace(/\/+$/, '');
+    const taban = ozel || (yerliAndroidOrtamindaMi() ? 'https://ais-pre-n7odpzo4uwztdphrws42tc-546261314622.europe-west2.run.app' : '');
     const yanit = await fetch(`${taban}/apk/apk-meta.json`, { cache: 'no-store' });
     if (!yanit.ok) return null;
     const meta = (await yanit.json()) as { surumKodu?: number; surumAdi?: string; indirmeYolu?: string };
@@ -38,21 +27,25 @@ export async function sunucudanGuncellemeKontrolEt(yerli: AndroidSurumBilgisi): 
 }
 
 export async function githubdanGuncellemeKontrolEt(yerli: AndroidSurumBilgisi): Promise<GuncellemeBilgisi | null> {
-  const ozel = typeof import.meta !== 'undefined' && import.meta.env?.VITE_GITHUB_RELEASES_REPO
-    ? String(import.meta.env.VITE_GITHUB_RELEASES_REPO).trim() : '';
+  const ozel = envDegeriAl('VITE_GITHUB_RELEASES_REPO');
   const repo = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(ozel) ? ozel : VARSAYILAN_GITHUB_REPO;
+  const yerliEtiket = envDegeriAl('VITE_GITHUB_RELEASE_TAG');
+  const derlemeMs = Date.parse(envDegeriAl('VITE_DERLEME_ZAMANI')) || 0;
   try {
     const yanit = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
     if (!yanit.ok) return null;
-    const surum = (await yanit.json()) as { tag_name?: string; name?: string; body?: string; assets?: Array<{ name?: string; browser_download_url?: string }> };
+    const surum = (await yanit.json()) as { tag_name?: string; name?: string; body?: string; published_at?: string; assets?: Array<{ name?: string; browser_download_url?: string }> };
     const apk = surum.assets?.find((a) => a.name?.toLowerCase().endsWith('.apk') && a.browser_download_url?.startsWith('https://'));
-    if (!apk?.browser_download_url) return null;
-    const metin = `${surum.tag_name || ''} ${surum.name || ''} ${surum.body || ''}`;
-    const semverEslesme = metin.match(/\bv?(\d+\.\d+\.\d+)\b/i);
-    const etiket = semverEslesme?.[1] || String(surum.tag_name || '').replace(/^v/i, '').trim();
-    if (!etiket) return null;
-    const guncelMi = semverEslesme ? surumKarsilastir(etiket, yerli.surumAdi) > 0 : yerli.surumKodu <= 1;
+    const etiket = String(surum.tag_name || '').trim();
+    if (!apk?.browser_download_url || !etiket) return null;
+    const semver = `${etiket} ${surum.name || ''} ${surum.body || ''}`.match(/\bv?(\d+\.\d+\.\d+)\b/i)?.[1];
+    const yayinMs = surum.published_at ? Date.parse(surum.published_at) : 0;
+    const kayitliEtiket = typeof localStorage !== 'undefined' ? localStorage.getItem(KURULAN_ETIKET_ANAHTARI) : null;
+    const guncelMi = yerli.surumKodu <= 1 ? true
+      : yerliEtiket ? etiket !== yerliEtiket
+      : semver ? surumKarsilastir(semver, yerli.surumAdi) > 0
+      : yayinMs > derlemeMs && kayitliEtiket !== etiket;
     if (!guncelMi) return null;
-    return { yeniSurumVar: true, mevcutSurumAdi: yerli.surumAdi, mevcutSurumKodu: yerli.surumKodu, yeniSurumAdi: etiket, yeniSurumKodu: yerli.surumKodu + 1, indirmeUrl: apk.browser_download_url, kaynak: 'github' };
+    return { yeniSurumVar: true, mevcutSurumAdi: yerli.surumAdi, mevcutSurumKodu: yerli.surumKodu, yeniSurumAdi: semver || etiket, yeniSurumKodu: yerli.surumKodu + 1, indirmeUrl: apk.browser_download_url, kaynak: 'github', etiket };
   } catch { return null; }
 }

@@ -17,11 +17,11 @@ export const ApkGuncellemeUyarisi: React.FC = () => {
         </div>
         <div className="min-w-0">
           <p className="text-xs sm:text-sm font-bold text-white">
-            Yeni Uygulama Sürümü Hazır (v{guncelleme.yeniSurumAdi})
+            Yeni Uygulama Sürümü Hazır ({/^\d/.test(guncelleme.yeniSurumAdi) ? `v${guncelleme.yeniSurumAdi}` : guncelleme.yeniSurumAdi})
           </p>
           <p className="text-[11px] text-[#A872B5]">
             {otaMesaj ||
-              `Mevcut sürüm: v${guncelleme.mevcutSurumAdi}. Tek tıkla güncelleyebilirsiniz.`}
+              `Mevcut sürüm: ${/^\d/.test(guncelleme.mevcutSurumAdi) ? `v${guncelleme.mevcutSurumAdi}` : guncelleme.mevcutSurumAdi}. Tek tıkla güncelleyebilirsiniz.`}
           </p>
         </div>
       </div>

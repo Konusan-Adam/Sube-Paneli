@@ -24,6 +24,8 @@ jobs:
           packages: 'platforms;android-34 build-tools;34.0.0'
       - run: npm install
       - run: node android/build-apk.mjs
+        env:
+          APK_ETIKET: ${{ github.event.release.tag_name }}
       - if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:

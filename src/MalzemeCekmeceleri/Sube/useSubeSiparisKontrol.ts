@@ -4,23 +4,26 @@ import { subeSiparisleriniCanliDinle, subeSiparisiDurumGuncelle, subeSiparisiIpt
 import { hukukiOnayDamgalaVeKaydet } from '@/src/MalzemeCekmeceleri/Hukuki/hukukiDelilServisi';
 import { subeSireniniDurdur } from './subeZilServisi';
 
-export function useSubeSiparisKontrol(subeId: string) {
-  const [siparisler, setSiparisler] = useState<SubeSiparisi[]>([]);
+export function useSubeSiparisKontrol(subeId: string, disSiparisler?: SubeSiparisi[]) {
+  const [yerelSiparisler, setYerelSiparisler] = useState<SubeSiparisi[]>([]);
   const [yetkiHatasi, setYetkiHatasi] = useState('');
   const [islemHatasi, setIslemHatasi] = useState('');
   const [iptalOnayId, setIptalOnayId] = useState<string | null>(null);
   const [islemdeId, setIslemdeId] = useState<string | null>(null);
 
+  const siparisler = disSiparisler ?? yerelSiparisler;
+
   useEffect(() => {
+    if (disSiparisler !== undefined) return;
     setYetkiHatasi('');
-    if (!subeId) { setSiparisler([]); return; }
+    if (!subeId) { setYerelSiparisler([]); return; }
     const durdur = subeSiparisleriniCanliDinle(
       subeId,
-      (liste) => { setYetkiHatasi(''); setSiparisler(liste); },
-      () => setYetkiHatasi('Şube siparişleri için Firestore okuma yetkisi bulunamadı. Veritabanı kuralları (sube_siparisleri) şu an oturumsuz erişimi engelliyor.')
+      (liste) => { setYetkiHatasi(''); setYerelSiparisler(liste); },
+      () => setYetkiHatasi('Şube siparişleri için Firestore okuma yetkisi bulunamadı.')
     );
     return () => durdur();
-  }, [subeId]);
+  }, [subeId, disSiparisler]);
 
   const durumGuncelle = async (siparisId: string, yeniDurum: SubeSiparisi['durum']) => {
     const hedef = siparisler.find((s) => s.id === siparisId && s.sube_id === subeId);

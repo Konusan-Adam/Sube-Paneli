@@ -221,7 +221,7 @@ public class DinleyiciServisi extends Service {
             public void run() {
                 firestoreSiparisleriniTara();
             }
-        }, 0, 6, TimeUnit.SECONDS);
+        }, 5, 45, TimeUnit.SECONDS);
     }
 
     private void zamanlayiciyiDurdur() {
@@ -233,6 +233,13 @@ public class DinleyiciServisi extends Service {
 
     private void firestoreSiparisleriniTara() {
         SharedPreferences tercihler = getSharedPreferences(TERCIH_ADI, MODE_PRIVATE);
+        boolean onPlanda = tercihler.getBoolean(ANAHTAR_UYGULAMA_ON_PLANDA, false);
+        if (onPlanda) {
+            // Uygulama ön plandayken web katmanı (onSnapshot) zaten canlı dinliyor,
+            // arka plan servisi gereksiz REST sorguları ile Firestore kotasını tüketmesin.
+            return;
+        }
+
         String subeId = tercihler.getString(ANAHTAR_SUBE_ID, "").trim();
         if (subeId.isEmpty()) {
             return;
@@ -255,6 +262,7 @@ public class DinleyiciServisi extends Service {
             JSONObject filtre = new JSONObject();
             filtre.put("fieldFilter", alanFiltre);
             yapilandirilmis.put("where", filtre);
+            yapilandirilmis.put("limit", 25);
             sorguGovdesi.put("structuredQuery", yapilandirilmis);
 
             URL adres = new URL(FIRESTORE_SORGU_URL);

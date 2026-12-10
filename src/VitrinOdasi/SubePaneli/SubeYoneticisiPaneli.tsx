@@ -42,7 +42,7 @@ export const SubeYoneticisiPaneli: React.FC = () => {
           {(p.aktifSekme === 'tedarik_kazanc' || (p.aktifSekme === 'subem' && masaustuSekmesi === 'tedarik_kazanc')) && <SubeTedarikVeKazanc subeId={p.aktifSubeId} subeAdi={p.gosterilenSubeAdi} urunler={p.urunler} siparisler={p.siparisler} onYenile={() => {}} />}
           {p.aktifSekme === 'stoklar' && <SubeStokYonetimi subeId={p.aktifSubeId} subeAdi={p.gosterilenSubeAdi} urunler={p.urunler} onStokGuncellendi={() => {}} />}
           {p.aktifSekme === 'mutfaklar' && <SubeMutfaklarSekmesi />}
-          {(p.aktifSekme === 'siparisler' || p.aktifSekme === 'subem') && <SubeSiparisYonetimi subeId={p.aktifSubeId} />}
+          {(p.aktifSekme === 'siparisler' || p.aktifSekme === 'subem') && <SubeSiparisYonetimi subeId={p.aktifSubeId} siparisler={p.siparisler} />}
         </div>
       </main>
       <SubeMobilAltMenu aktifSekme={p.aktifSekme} altMenuGorunur={p.altMenuGorunur} aktifSiparisSayisi={p.aktifSiparisSayisi} onSekmeSec={p.setAktifSekme} />

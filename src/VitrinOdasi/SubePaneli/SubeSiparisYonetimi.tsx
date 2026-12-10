@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
+import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { useSubeSiparisKontrol } from '@/src/MalzemeCekmeceleri/Sube/useSubeSiparisKontrol';
 import { bosSiparisMesaji } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisYardimcisi';
 import { SubeSiparisDurumSekmeleri } from './SubeSiparisDurumSekmeleri';
 import { SubeSiparisKarti } from './SubeSiparisKarti';
 
-export const SubeSiparisYonetimi: React.FC<{ subeId: string }> = ({ subeId }) => {
+interface Props { subeId: string; siparisler?: SubeSiparisi[]; }
+
+export const SubeSiparisYonetimi: React.FC<Props> = ({ subeId, siparisler: disSiparisler }) => {
   const [seciliDurum, setSeciliDurum] = useState('tumu');
   const { siparisler, yetkiHatasi, islemHatasi, iptalOnayId, setIptalOnayId, islemdeId, durumGuncelle, siparisiIptalEt } =
-    useSubeSiparisKontrol(subeId);
+    useSubeSiparisKontrol(subeId, disSiparisler);
 
   const filtrelenmis = siparisler.filter((s) => seciliDurum === 'tumu' || s.durum === seciliDurum);
   const hazirlaniyorSayisi = siparisler.filter((s) => s.durum === 'hazirlaniyor').length;

@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import {
-  subeKoleksiyonuGetir,
-  subeKoleksiyonunuCanliDinle,
-} from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { subeKoleksiyonunuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
 export function useSubeUrunleri(subeId?: string | null, aktifMi: boolean = true) {
   const [urunler, setUrunler] = useState<SubeUrunu[]>([]);
@@ -17,33 +14,30 @@ export function useSubeUrunleri(subeId?: string | null, aktifMi: boolean = true)
       return;
     }
     let iptal = false;
-    let dinlemeDurdur: (() => void) | undefined;
     const temizId = subeId.trim();
+    if (!canliFirebaseAktifMi()) return;
 
-    const veriGetir = async () => {
-      if (!canliFirebaseAktifMi()) return;
-      setYukleniyor(true);
-      try {
-        const fbUrunler = await subeKoleksiyonuGetir<SubeUrunu>('sube_stoklari', temizId);
+    setYukleniyor(true);
+    const dinlemeDurdur = subeKoleksiyonunuCanliDinle<SubeUrunu>(
+      'sube_stoklari',
+      temizId,
+      (guncel) => {
         if (iptal) return;
-        setUrunler(fbUrunler.filter((u) => u.sube_id === temizId));
-        dinlemeDurdur = subeKoleksiyonunuCanliDinle<SubeUrunu>(
-          'sube_stoklari',
-          temizId,
-          (guncel) => !iptal && setUrunler((guncel || []).filter((u) => u.sube_id === temizId)),
-          (hata) => console.warn('Şube stokları canlı dinleme yetki uyarısı:', hata.message)
-        );
-      } catch (err) {
-        console.warn('Şube stokları çekilirken hata oluştu:', err);
-        if (!iptal) setUrunler([]);
-      } finally {
-        if (!iptal) setYukleniyor(false);
+        setUrunler((guncel || []).filter((u) => u.sube_id === temizId));
+        setYukleniyor(false);
+      },
+      (hata) => {
+        console.warn('Şube stokları canlı dinleme uyarısı:', hata.message);
+        if (!iptal) {
+          setUrunler([]);
+          setYukleniyor(false);
+        }
       }
-    };
-    veriGetir();
+    );
+
     return () => {
       iptal = true;
-      dinlemeDurdur?.();
+      dinlemeDurdur();
     };
   }, [subeId, aktifMi]);
 

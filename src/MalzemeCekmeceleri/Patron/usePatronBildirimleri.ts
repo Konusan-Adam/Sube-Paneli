@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { koleksiyonGetir, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { masaustuBildirimGonder } from './masaustuBildirimServisi';
 import { YEREL_PATRON_BILDIRIMLERI_KEY, patronBildirimiSil, patronBildirimleriniGetir, patronBildirimleriniOkunduIsaretle } from './patronBildirimDeposu';
 import { PatronBildirimi } from './patronBildirimTipleri';
@@ -22,11 +22,6 @@ export function usePatronBildirimleri() {
     };
 
     if (canliFirebaseAktifMi()) {
-      koleksiyonGetir<PatronBildirimi>('patron_bildirimleri').then((fbListe) => {
-        if (!aktif) return;
-        if (fbListe?.length) depoyuGuncelle(fbListe);
-        ilkYuklemeBittiRef.current = true;
-      });
       durdur = koleksiyonuCanliDinle<PatronBildirimi>('patron_bildirimleri', (liste) => {
         if (!aktif || !Array.isArray(liste)) return;
         if (ilkYuklemeBittiRef.current) {
@@ -34,6 +29,7 @@ export function usePatronBildirimleri() {
           if (yeni.length > 0) { patronZilSesiCal(); masaustuBildirimGonder(yeni[0].baslik, yeni[0].detay); }
         }
         depoyuGuncelle(liste);
+        ilkYuklemeBittiRef.current = true;
       });
     } else ilkYuklemeBittiRef.current = true;
 

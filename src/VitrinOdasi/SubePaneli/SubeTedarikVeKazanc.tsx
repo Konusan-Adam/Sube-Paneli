@@ -24,7 +24,7 @@ export const SubeTedarikVeKazanc: React.FC<Props> = ({ subeId, subeAdi, urunler,
     const durdur = tedarikciHakedisleriniCanliDinle(
       subeId,
       (liste) => { setYetkiHatasi(''); setHakedisler(liste); },
-      () => setYetkiHatasi('Tedarikçi hak edişleri için Firestore okuma yetkisi bulunamadı. Veritabanı kuralları (tedarikci_hakedisleri) şu an oturumsuz erişimi engelliyor.')
+      () => setYetkiHatasi('Tedarikçi hak edişleri şu an okunamıyor. Lütfen sunucu bağlantınızı kontrol edin.')
     );
     return () => durdur();
   }, [subeId]);

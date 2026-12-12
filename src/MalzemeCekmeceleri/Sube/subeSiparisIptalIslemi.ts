@@ -4,6 +4,11 @@ import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { subeKoleksiyonuGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { AlanHatasi } from '@/src/veritabani/firebaseHataMesaji';
 
+export interface IadeStokKalemi {
+  urunId: string;
+  adet: number;
+}
+
 export async function subeStokKimlikHaritasiniHazirla(subeId: string): Promise<Map<string, string>> {
   const eslesme = new Map<string, string>();
   try {
@@ -18,13 +23,13 @@ export async function subeStokKimlikHaritasiniHazirla(subeId: string): Promise<M
   return eslesme;
 }
 
-export async function atomikIptalVeStokIadeCalistir(
+export async function atomikSubeSiparisiIptalEt(
   siparisId: string,
   subeId: string,
   stokKimlikHaritasi: Map<string, string>,
   iadeIsaretiYaz: boolean
-): Promise<void> {
-  await runTransaction(firebaseVeritabani, async (tx) => {
+): Promise<{ siparis: SubeSiparisi; iadeKalemleri: IadeStokKalemi[] }> {
+  return runTransaction(firebaseVeritabani, async (tx) => {
     const siparisRef = doc(firebaseVeritabani, 'sube_siparisleri', siparisId);
     const siparisSnap = await tx.get(siparisRef);
     if (!siparisSnap.exists()) throw new AlanHatasi('Sipariş belgesi bulunamadı.');
@@ -39,18 +44,12 @@ export async function atomikIptalVeStokIadeCalistir(
     for (const k of kalemler) {
       const hamId = k.urun_id ? String(k.urun_id).trim() : '';
       const adKey = k.ad ? `ad:${k.ad.trim().toLowerCase()}` : '';
-      const docId = (hamId && stokKimlikHaritasi.get(hamId)) || (adKey && stokKimlikHaritasi.get(adKey)) || hamId;
-      if (docId) stokToplanan.set(docId, (stokToplanan.get(docId) || 0) + (Number(k.adet) || 0));
+      const urunId = (hamId && stokKimlikHaritasi.get(hamId)) || (adKey && stokKimlikHaritasi.get(adKey)) || hamId;
+      if (urunId) stokToplanan.set(urunId, (stokToplanan.get(urunId) || 0) + (Number(k.adet) || 0));
     }
-    const okunan = [];
-    for (const [stokDocId, adet] of stokToplanan.entries()) {
-      const stokRef = doc(firebaseVeritabani, 'sube_stoklari', stokDocId);
-      const stokSnap = await tx.get(stokRef);
-      if (stokSnap.exists() && (stokSnap.data() as { sube_id?: string }).sube_id === subeId) {
-        okunan.push({ ref: stokRef, mevcutStok: Number((stokSnap.data() as { stok_adedi?: number }).stok_adedi) || 0, adet });
-      }
-    }
-    for (const k of okunan) tx.update(k.ref, { stok_adedi: k.mevcutStok + k.adet });
+
     tx.update(siparisRef, iadeIsaretiYaz ? { durum: 'iptal', stok_iade_edildi_mi: true } : { durum: 'iptal' });
+    const iadeKalemleri = Array.from(stokToplanan.entries()).map(([urunId, adet]) => ({ urunId, adet }));
+    return { siparis: { ...siparisData, id: siparisId, durum: 'iptal', stok_iade_edildi_mi: true }, iadeKalemleri };
   });
 }

@@ -5,16 +5,12 @@ import { BildirimEklemeSecenekleri, PatronBildirimTuru, PatronBildirimi } from '
 import { patronZilSesiCal } from './patronSesBildirimMotoru';
 
 export const YEREL_PATRON_BILDIRIMLERI_KEY = 'afyon_patron_canli_bildirimler_v1';
-
 const olayTetikle = (detay: PatronBildirimi | null) => {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('afyon_patron_yeni_bildirim', { detail: detay }));
 };
 
 export const patronBildirimleriniGetir = (): PatronBildirimi[] => {
-  try {
-    const kayitli = localStorage.getItem(YEREL_PATRON_BILDIRIMLERI_KEY);
-    return kayitli ? JSON.parse(kayitli) : [];
-  } catch { return []; }
+  try { const kayitli = localStorage.getItem(YEREL_PATRON_BILDIRIMLERI_KEY); return kayitli ? JSON.parse(kayitli) : []; } catch { return []; }
 };
 
 export const patronBildirimiEkle = (
@@ -38,17 +34,19 @@ export const patronBildirimiEkle = (
 
 export const patronBildirimleriniOkunduIsaretle = (): void => {
   try {
-    const guncel = patronBildirimleriniGetir().map((b) => ({ ...b, okundu_mu: true }));
-    localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(guncel));
-    if (canliFirebaseAktifMi()) guncel.forEach((b) => belgeKaydet('patron_bildirimleri', b.id, { okundu_mu: true }).catch(() => {}));
+    const mevcut = patronBildirimleriniGetir();
+    const okunmamislar = mevcut.filter((b) => !b.okundu_mu);
+    localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(mevcut.map((b) => ({ ...b, okundu_mu: true }))));
+    if (canliFirebaseAktifMi() && okunmamislar.length > 0) {
+      void (async () => { for (const b of okunmamislar) await belgeKaydet('patron_bildirimleri', b.id, { okundu_mu: true }).catch(() => {}); })();
+    }
     olayTetikle(null);
   } catch {}
 };
 
 export const patronBildirimiSil = (id: string): void => {
   try {
-    const guncel = patronBildirimleriniGetir().filter((b) => b.id !== id);
-    localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(guncel));
+    localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(patronBildirimleriniGetir().filter((b) => b.id !== id)));
     if (canliFirebaseAktifMi()) belgeSil('patron_bildirimleri', id).catch(() => {});
     olayTetikle(null);
   } catch {}

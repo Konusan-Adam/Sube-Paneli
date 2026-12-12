@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { subeKoleksiyonunuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
 export function useSubeUrunleri(subeId?: string | null, aktifMi: boolean = true) {
@@ -15,7 +14,6 @@ export function useSubeUrunleri(subeId?: string | null, aktifMi: boolean = true)
     }
     let iptal = false;
     const temizId = subeId.trim();
-    if (!canliFirebaseAktifMi()) return;
 
     setYukleniyor(true);
     const dinlemeDurdur = subeKoleksiyonunuCanliDinle<SubeUrunu>(
@@ -27,7 +25,7 @@ export function useSubeUrunleri(subeId?: string | null, aktifMi: boolean = true)
         setYukleniyor(false);
       },
       (hata) => {
-        console.warn('Şube stokları canlı dinleme uyarısı:', hata.message);
+        console.warn('Şube stokları MariaDB dinleme uyarısı:', hata.message);
         if (!iptal) {
           setUrunler([]);
           setYukleniyor(false);

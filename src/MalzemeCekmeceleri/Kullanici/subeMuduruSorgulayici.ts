@@ -1,7 +1,5 @@
-import { collection, getDocs, query, where } from 'firebase/firestore';
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
-import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeGetir, mariaDbSorgula } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { telefonuStandartlastir } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { YETKILI_SUBE_ROLLERI } from './yetkiSabitleri';
 import { telefonStandartCekirdek } from './telefonYardimcisi';
@@ -34,11 +32,16 @@ export async function sadeceSubeMuduruBelgesiGetir(
   }
 
   try {
-    const snap = await getDocs(query(collection(firebaseVeritabani, 'kullanicilar'), where('rol', 'in', [...YETKILI_SUBE_ROLLERI])));
-    for (const d of snap.docs) {
-      const veri = d.data() as GuvenlikliKullanici;
+    const kayitlar = await mariaDbSorgula<GuvenlikliKullanici>({
+      koleksiyon: 'kullanicilar',
+      alan: 'rol',
+      degerler: [...YETKILI_SUBE_ROLLERI],
+      maks: 100,
+    });
+    for (const veri of kayitlar) {
       if (telefonStandartCekirdek(veri.telefon || '') === cekirdek10) {
-        return { belgeId: d.id, kullanici: { ...veri, id: d.id } };
+        const belgeId = String(veri.id || veri.kimlik || '').trim();
+        if (belgeId) return { belgeId, kullanici: { ...veri, id: belgeId } };
       }
     }
   } catch (sorguHatasi) {

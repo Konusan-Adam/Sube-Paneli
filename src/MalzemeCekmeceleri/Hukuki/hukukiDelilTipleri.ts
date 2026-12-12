@@ -1,4 +1,3 @@
-import { serverTimestamp } from 'firebase/firestore';
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
 
 export type DamgaDurumu = 'rfc3161_onayli' | 'sunucu_muhurlu' | 'yerel_ozet';
@@ -27,7 +26,7 @@ export interface HukukiOnayKaydi {
   ipAdresi: string;
   cihazBilgisi: string;
   onaylandiMi: boolean;
-  sunucuKayitZamani: ReturnType<typeof serverTimestamp>;
+  sunucuKayitZamani: string;
   sunucuUtc: string;
   ozetHash: string;
   sozlesmeMetinHash: string;

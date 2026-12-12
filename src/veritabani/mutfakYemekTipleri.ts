@@ -13,6 +13,7 @@ export interface YemekTipi {
   birim?: string; gunluk_stok?: number; kalan_stok?: number; sinirsiz_stok?: boolean;
   kategori: string; alt_kategori?: string; gorsel_url: string; populer?: boolean;
   puan: number; hazirlanma_suresi?: string; stokta_var_mi?: boolean;
+  alerjenler?: string[] | string; kalori_bilgisi?: string | number; tarif?: string; malzemeler?: string[] | string;
   secenek_gruplari?: any[]; tukendi_mi?: boolean; onay_durumu?: string; onayli_mi?: boolean;
 }
 

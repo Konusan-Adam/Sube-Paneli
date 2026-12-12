@@ -1,7 +1,5 @@
-import { doc, setDoc } from 'firebase/firestore';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
-import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
-import { subeKoleksiyonuGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeKaydet, subeKoleksiyonuGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { YemekTipi } from '@/src/veritabani/VeriTipleri';
 
 export interface SubeStokYazmaParam {
@@ -23,7 +21,9 @@ export async function subeStokBelgesiYazVeyaArtir(p: SubeStokYazmaParam): Promis
     (u) => u.sube_id === p.subeId && ((yemekId && u.yemek_id === yemekId) || (u.ad && u.ad.trim().toLocaleLowerCase('tr') === normAd))
   );
   if (mevcut?.id) {
-    await setDoc(doc(firebaseVeritabani, 'sube_stoklari', mevcut.id), {
+    const ok = await belgeKaydet('sube_stoklari', mevcut.id, {
+      id: mevcut.id,
+      sube_id: p.subeId,
       stok_adedi: (Number(mevcut.stok_adedi) || 0) + p.teslimAdedi,
       gunluk_gelen_adet: (Number(mevcut.gunluk_gelen_adet) || 0) + p.teslimAdedi,
       alis_fiyati: p.birimAlisFiyati, fiyat: p.satisFiyati, tedarikci_id: p.tedarikciId,
@@ -32,7 +32,8 @@ export async function subeStokBelgesiYazVeyaArtir(p: SubeStokYazmaParam): Promis
       ...(!mevcut.aciklama && p.urunAciklama ? { aciklama: p.urunAciklama } : {}),
       ...(!mevcut.kategori && p.urunKategori ? { kategori: p.urunKategori } : {}),
       ...(!mevcut.gorsel_url && p.urunGorselUrl ? { gorsel_url: p.urunGorselUrl } : {}),
-    }, { merge: true });
+    });
+    if (!ok) throw new Error('Şube stoğu güncellenemedi.');
     return mevcut.id;
   }
 
@@ -46,6 +47,7 @@ export async function subeStokBelgesiYazVeyaArtir(p: SubeStokYazmaParam): Promis
     tedarikci_id: p.tedarikciId, tedarikci_adi: p.tedarikciAdi, alis_fiyati: p.birimAlisFiyati,
     gunluk_gelen_adet: p.teslimAdedi, satilan_adet: 0,
   };
-  await setDoc(doc(firebaseVeritabani, 'sube_stoklari', hedefId), yeni);
+  const ok = await belgeKaydet('sube_stoklari', hedefId, yeni);
+  if (!ok) throw new Error('Şube stoğu oluşturulamadı.');
   return hedefId;
 }

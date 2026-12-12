@@ -3,50 +3,55 @@ import { firebaseVeritabani } from './FirebaseIstemcisi';
 import { firestoreHatasiniYonet, IslemTipi } from './FirebaseHataYoneticisi';
 import { korumaliKoleksiyonMu, yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 import { tanimsizAlanlariTemizle, yetkiHatasiMi } from './firestoreYardimcisi';
+import { firestoreKoleksiyonuMu } from './hibritYonlendirici';
+import { mariaDbBelgeEkle, mariaDbBelgeKaydet, mariaDbBelgeSil } from './mariaDbApiIstemcisi';
+
+function yazmaYetkisiKontrol(koleksiyonAdi: string, subeId?: unknown): boolean {
+  if (!korumaliKoleksiyonMu(koleksiyonAdi)) return true;
+  const yetki = yetkiliYazmaIzniniDogrula(typeof subeId === 'string' ? subeId : undefined);
+  if (!yetki.yetkili) console.warn(`Yetkisiz yazma engellendi (${koleksiyonAdi}):`, yetki.hata);
+  return yetki.yetkili;
+}
 
 export async function belgeKaydet(koleksiyonAdi: string, belgeId: string, veri: any): Promise<boolean> {
-  if (korumaliKoleksiyonMu(koleksiyonAdi)) {
-    const hedef = typeof veri?.sube_id === 'string' ? veri.sube_id : undefined;
-    const yetki = yetkiliYazmaIzniniDogrula(hedef);
-    if (!yetki.yetkili) { console.warn(`Yetkisiz yazma engellendi (${koleksiyonAdi}/${belgeId}):`, yetki.hata); return false; }
+  if (!yazmaYetkisiKontrol(koleksiyonAdi, veri?.sube_id)) return false;
+  const temiz = tanimsizAlanlariTemizle(veri);
+  if (!firestoreKoleksiyonuMu(koleksiyonAdi)) {
+    try { return await mariaDbBelgeKaydet(koleksiyonAdi, belgeId, temiz, true); } catch { return false; }
   }
   try {
-    await setDoc(doc(firebaseVeritabani, koleksiyonAdi, belgeId), tanimsizAlanlariTemizle(veri), { merge: true });
+    await setDoc(doc(firebaseVeritabani, koleksiyonAdi, belgeId), temiz, { merge: true });
     return true;
   } catch (hata) {
     if (yetkiHatasiMi(hata)) firestoreHatasiniYonet(hata, IslemTipi.WRITE, `${koleksiyonAdi}/${belgeId}`);
-    console.error(`Firebase ${koleksiyonAdi} yazma hatası:`, hata);
     return false;
   }
 }
 
 export async function belgeSil(koleksiyonAdi: string, belgeId: string): Promise<boolean> {
-  if (korumaliKoleksiyonMu(koleksiyonAdi)) {
-    const yetki = yetkiliYazmaIzniniDogrula();
-    if (!yetki.yetkili) { console.warn(`Yetkisiz silme engellendi (${koleksiyonAdi}/${belgeId}):`, yetki.hata); return false; }
+  if (!yazmaYetkisiKontrol(koleksiyonAdi)) return false;
+  if (!firestoreKoleksiyonuMu(koleksiyonAdi)) {
+    try { return await mariaDbBelgeSil(koleksiyonAdi, belgeId); } catch { return false; }
   }
   try {
     await deleteDoc(doc(firebaseVeritabani, koleksiyonAdi, belgeId));
     return true;
   } catch (hata) {
     if (yetkiHatasiMi(hata)) firestoreHatasiniYonet(hata, IslemTipi.DELETE, `${koleksiyonAdi}/${belgeId}`);
-    console.error(`Firebase ${koleksiyonAdi} silme hatası:`, hata);
     return false;
   }
 }
 
 export async function belgeEkle(koleksiyonAdi: string, veri: any): Promise<string | null> {
-  if (korumaliKoleksiyonMu(koleksiyonAdi)) {
-    const hedef = typeof veri?.sube_id === 'string' ? veri.sube_id : undefined;
-    const yetki = yetkiliYazmaIzniniDogrula(hedef);
-    if (!yetki.yetkili) { console.warn(`Yetkisiz ekleme engellendi (${koleksiyonAdi}):`, yetki.hata); return null; }
+  if (!yazmaYetkisiKontrol(koleksiyonAdi, veri?.sube_id)) return null;
+  const temiz = tanimsizAlanlariTemizle(veri);
+  if (!firestoreKoleksiyonuMu(koleksiyonAdi)) {
+    try { return await mariaDbBelgeEkle(koleksiyonAdi, temiz); } catch { return null; }
   }
   try {
-    const docRef = await addDoc(collection(firebaseVeritabani, koleksiyonAdi), tanimsizAlanlariTemizle(veri));
-    return docRef.id;
+    return (await addDoc(collection(firebaseVeritabani, koleksiyonAdi), temiz)).id;
   } catch (hata) {
     if (yetkiHatasiMi(hata)) firestoreHatasiniYonet(hata, IslemTipi.CREATE, koleksiyonAdi);
-    console.error(`Firebase ${koleksiyonAdi} ekleme hatası:`, hata);
     return null;
   }
 }

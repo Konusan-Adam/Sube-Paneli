@@ -1,5 +1,4 @@
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import {
   basarisizGirisDenemesiKaydet,
@@ -41,6 +40,5 @@ export function girisOnDogrulamaYap(telefon: string, sifre: string, guvenlik?: G
   const tel = telefonGecerliMi(telefon);
   if (!tel.gecerli) return basarisizHataMesajiOlustur(tel.hata || 'Geçersiz telefon numarası.');
   if (!sifre.trim()) return basarisizHataMesajiOlustur('Lütfen şifrenizi giriniz.');
-  if (!canliFirebaseAktifMi()) return { kullanici: null, hata: 'Veritabanı bağlantısı aktif değil.' };
   return null;
 }

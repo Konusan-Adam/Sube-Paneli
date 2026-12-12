@@ -1,4 +1,3 @@
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { subeMuduruRoluGecerliMi, yetkiliSubeKullanicisiMi } from './yetkiSabitleri';
@@ -7,7 +6,7 @@ import { sadeceSubeMuduruBelgesiGetir } from './subeMuduruSorgulayici';
 export async function kullaniciGuvenlikSorusuGetir(
   telefon: string
 ): Promise<{ kimlik: string; soru: string } | null> {
-  if (!telefonGecerliMi(telefon).gecerli || !canliFirebaseAktifMi()) return null;
+  if (!telefonGecerliMi(telefon).gecerli) return null;
   try {
     const kayit = await sadeceSubeMuduruBelgesiGetir(telefon);
     if (!kayit || !yetkiliSubeKullanicisiMi(kayit.kullanici)) return null;
@@ -25,7 +24,7 @@ export async function sifreSifirlaGuvenlikSorusuIle(
   cevap: string,
   yeniSifre: string
 ): Promise<boolean> {
-  if (!telefonGecerliMi(telefon).gecerli || !cevap.trim() || yeniSifre.trim().length < 4 || !canliFirebaseAktifMi()) {
+  if (!telefonGecerliMi(telefon).gecerli || !cevap.trim() || yeniSifre.trim().length < 4) {
     return false;
   }
   try {

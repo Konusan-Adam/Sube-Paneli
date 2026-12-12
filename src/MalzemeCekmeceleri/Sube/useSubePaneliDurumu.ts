@@ -1,22 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { kullaniciHafizasiKullan } from '@/src/OrtakHavuz/KullaniciHafizasi';
 import { yetkiliSubeKullanicisiMi } from '@/src/MalzemeCekmeceleri/Kullanici/kullaniciGirisServisi';
 import { SubeAyarGuncellemesi } from '@/src/MalzemeCekmeceleri/Sube/subeSaatYardimcisi';
 import { useAltMenuGorunurluk } from '@/src/MalzemeCekmeceleri/Sube/useAltMenuGorunurluk';
+import { canliVeArsivSiparisleriBirlestir, useSubeArsivSiparisleri } from '@/src/MalzemeCekmeceleri/Sube/useSubeArsivSiparisleri';
 import { useSubeSiparisSiren } from '@/src/MalzemeCekmeceleri/Sube/useSubeSiparisSiren';
 import { useSubeUrunleri } from '@/src/MalzemeCekmeceleri/Sube/useSubeUrunleri';
 import { PanelSekmesi } from '@/src/VitrinOdasi/SubePaneli/SubeMasaustuSekmeCubugu';
 
 export function useSubePaneliDurumu() {
-  const { aktifKullanici, cikisYap, subeler, subeYukleniyor, aktifSube, aktifSubeId, subeSec, subeGuncelle } =
-    kullaniciHafizasiKullan();
+  const { aktifKullanici, cikisYap, subeler, subeYukleniyor, aktifSube, aktifSubeId, subeSec, subeGuncelle } = kullaniciHafizasiKullan();
   const rolYetkiliMi = yetkiliSubeKullanicisiMi(aktifKullanici);
   const subeHazir = rolYetkiliMi && Boolean(aktifSubeId);
   const { urunler } = useSubeUrunleri(aktifSubeId, subeHazir);
   const [aktifSekme, setAktifSekme] = useState<PanelSekmesi>('siparisler');
   const [durumGuncelleniyor, setDurumGuncelleniyor] = useState(false);
   const [logoHatali, setLogoHatali] = useState(false);
-  const { siparisler, sirenCaliyor, aktifSiparisSayisi } = useSubeSiparisSiren(subeHazir, aktifSubeId);
+  const { siparisler: canliSiparisler, sirenCaliyor, aktifSiparisSayisi } = useSubeSiparisSiren(subeHazir, aktifSubeId);
+  const arsivSiparisler = useSubeArsivSiparisleri(subeHazir ? aktifSubeId : '');
+  const siparisler = useMemo(() => canliVeArsivSiparisleriBirlestir(canliSiparisler, arsivSiparisler), [canliSiparisler, arsivSiparisler]);
   const altMenuGorunur = useAltMenuGorunurluk(aktifSekme, sirenCaliyor);
 
   useEffect(() => { setLogoHatali(false); }, [aktifSube?.gorsel]);

@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { GelAlSubesi } from '@/src/veritabani/VeriTipleri';
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { koleksiyonuCanliDinle, belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 import { aktifSubeyiCoz, subeKaydiniNormallestir } from './subeCozumleyici';
@@ -12,7 +11,7 @@ export function gelAlSubeleriGetir(aktifMi: boolean = true) {
   const [yukleniyor, setYukleniyor] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!aktifMi || !canliFirebaseAktifMi()) { setSubeler([]); setYukleniyor(false); return; }
+    if (!aktifMi) { setSubeler([]); setYukleniyor(false); return; }
     let iptal = false;
     setYukleniyor(true);
     const durdur = koleksiyonuCanliDinle<GelAlSubesi>(
@@ -22,7 +21,7 @@ export function gelAlSubeleriGetir(aktifMi: boolean = true) {
         const liste = (gelen || []).map(subeKaydiniNormallestir).filter((s) => Boolean(s.id)).sort((a, b) => (a.ad || '').localeCompare(b.ad || '', 'tr'));
         setSubeler(liste); setYukleniyor(false);
       },
-      (hata) => { console.warn('Şubeler canlı dinleme uyarısı:', hata.message); if (!iptal) { setSubeler([]); setYukleniyor(false); } }
+      (hata) => { console.warn('Şubeler MariaDB dinleme uyarısı:', hata.message); if (!iptal) { setSubeler([]); setYukleniyor(false); } }
     );
     return () => { iptal = true; durdur(); };
   }, [aktifMi]);
@@ -33,7 +32,7 @@ export function gelAlSubeleriGetir(aktifMi: boolean = true) {
   const subeGuncelle = async (subeId: string, guncelVeri: Partial<GelAlSubesi>): Promise<boolean> => {
     const temizId = String(subeId || '').trim();
     const yetki = yetkiliYazmaIzniniDogrula(temizId);
-    if (!yetki.yetkili || !temizId || !canliFirebaseAktifMi()) return false;
+    if (!yetki.yetkili || !temizId) return false;
     if (!subeler.some((s) => s.id === temizId || s.kimlik === temizId)) return false;
     const basarili = await belgeKaydet('gel_al_subeleri', temizId, guncelVeri);
     if (basarili) {

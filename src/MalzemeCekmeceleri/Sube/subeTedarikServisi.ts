@@ -1,6 +1,5 @@
 import { TedarikciHakedis, SubeUrunu, SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { YemekTipi } from '@/src/veritabani/VeriTipleri';
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 import { onayliMutfaklariGetir, mutfakYemekleriniGetir } from './tedarikMutfakSorguServisi';
@@ -19,7 +18,6 @@ export interface TedarikTeslimatSonucu { basarili: boolean; stokEklendi?: boolea
 export async function subeTedarikTeslimatiOnaylaVeKaydet(girdi: TedarikTeslimatGirdisi): Promise<TedarikTeslimatSonucu> {
   const yetki = yetkiliYazmaIzniniDogrula(girdi.subeId);
   if (!yetki.yetkili) return { basarili: false, hata: yetki.hata || 'Bu işlem için yetkiniz yok.' };
-  if (!canliFirebaseAktifMi()) return { basarili: false, hata: 'Veritabanı bağlantısı aktif değil.' };
 
   const subeId = girdi.subeId.trim(), subeAdi = girdi.subeAdi.trim(), tedarikciId = girdi.tedarikciId.trim(), tedarikciAdi = girdi.tedarikciAdi.trim();
   const urunAdi = (girdi.yemek?.baslik || girdi.ozelUrunAdi || '').trim();

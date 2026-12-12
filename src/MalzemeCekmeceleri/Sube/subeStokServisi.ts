@@ -1,6 +1,5 @@
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 
@@ -27,14 +26,12 @@ export async function subeUrunStokGuncelle(
 
   const yeniStok = Math.max(0, urun.stok_adedi + miktarDegisimi);
   try {
-    if (canliFirebaseAktifMi()) {
-      const ok = await belgeKaydet('sube_stoklari', urun.id, { stok_adedi: yeniStok });
-      if (!ok) {
-        return {
-          basarili: false,
-          hataMesaji: 'Stok güncellenemedi. Veritabanı yazma yetkisini kontrol edin.',
-        };
-      }
+    const ok = await belgeKaydet('sube_stoklari', urun.id, { stok_adedi: yeniStok, sube_id: subeId });
+    if (!ok) {
+      return {
+        basarili: false,
+        hataMesaji: 'Stok güncellenemedi. Veritabanı bağlantısını kontrol edin.',
+      };
     }
     return { basarili: true };
   } catch (err) {

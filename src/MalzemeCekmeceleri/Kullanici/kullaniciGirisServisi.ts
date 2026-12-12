@@ -1,19 +1,8 @@
 import { girisDenemeSayaciniSifirla } from '@/src/MalzemeCekmeceleri/Dogrulama/girisGuvenligi';
-import {
-  YETKILI_SUBE_ROLLERI,
-  YETKISIZ_GIRIS_MESAJI,
-  kullaniciOnayliMi,
-  subeMuduruRoluGecerliMi,
-  yetkiliSubeKullanicisiMi,
-} from './yetkiSabitleri';
+import { YETKILI_SUBE_ROLLERI, YETKISIZ_GIRIS_MESAJI, kullaniciOnayliMi, subeMuduruRoluGecerliMi, yetkiliSubeKullanicisiMi } from './yetkiSabitleri';
 import { sadeceSubeMuduruBelgesiGetir, subeKullaniciBelgeIdOlustur } from './subeMuduruSorgulayici';
 import { kullaniciGuvenlikSorusuGetir, sifreSifirlaGuvenlikSorusuIle } from './sifreKurtarmaServisi';
-import {
-  GirisDogrulamaSonucu,
-  GirisGuvenlikKontrolu,
-  basarisizHataMesajiOlustur,
-  girisOnDogrulamaYap,
-} from './girisOnKontrol';
+import { GirisDogrulamaSonucu, GirisGuvenlikKontrolu, basarisizHataMesajiOlustur, girisOnDogrulamaYap } from './girisOnKontrol';
 
 export {
   YETKILI_SUBE_ROLLERI,
@@ -54,7 +43,7 @@ export async function veritabanindanKullaniciGirisYaptir(
     const { sifre: _s, parola: _p, guvenlik_cevabi: _c, ...oturumKullanicisi } = bulunan;
     return { kullanici: { ...oturumKullanicisi, id: belgeId, kimlik: bulunan.kimlik || belgeId } };
   } catch (hata) {
-    console.warn('Firebase kullanıcı giriş okuma hatası:', hata);
+    console.warn('MariaDB kullanıcı giriş okuma hatası:', hata);
     return { kullanici: null, hata: 'Bağlantı veya yetki doğrulaması sırasında bir sorun oluştu.' };
   }
 }

@@ -32,3 +32,16 @@ export function subeSaatleriniCoze(sube: GelAlSubesi): { acilis: string; kapanis
     kapanis: saatiNormallestir(sube.kapanis_saati || eslesme?.[2], '22:00'),
   };
 }
+
+export function calismaSaatleriGecerliMi(acilis: string, kapanis: string): boolean {
+  const [as, ad] = acilis.split(':').map(Number);
+  const [ks, kd] = kapanis.split(':').map(Number);
+  return as * 60 + ad < ks * 60 + kd;
+}
+
+export function hazirlanmaSuresiGecerliMi(deger: string): boolean {
+  const temiz = deger.trim();
+  if (!temiz) return true;
+  return temiz.length <= 32 && /\d/.test(temiz);
+}
+

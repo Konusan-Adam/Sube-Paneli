@@ -16,12 +16,27 @@ export type MariaDbSorguGovde =
   | { koleksiyon: string; alan: string; degerler: unknown[]; maks?: number }
   | { koleksiyon: string; belge_idleri: string[]; maks?: number };
 
+export const VARSAYILAN_PHP_API_KEY = '5v2rJMA9-afyonevlezzetleri-5v2rJMA9';
+
+export function phpApiKeyAl(): string {
+  if (typeof import.meta !== 'undefined' && import.meta.env) {
+    const env = import.meta.env as Record<string, unknown>;
+    const anahtar = env.PHP_API_GIZLI_ANAHTARI || env.VITE_PHP_API_GIZLI_ANAHTARI;
+    if (anahtar) return String(anahtar).trim();
+  }
+  return VARSAYILAN_PHP_API_KEY;
+}
+
 export async function mariaDbGetIstek<T>(parametreler: Record<string, string | number>): Promise<MariaDbYanit<T>> {
   const arama = new URLSearchParams();
   Object.entries(parametreler).forEach(([k, v]) => {
     if (v !== undefined && v !== null && String(v) !== '') arama.set(k, String(v));
   });
-  const yanit = await fetch(`${MARIADB_API_URL}?${arama.toString()}`, { method: 'GET', cache: 'no-store' });
+  const yanit = await fetch(`${MARIADB_API_URL}?${arama.toString()}`, {
+    method: 'GET',
+    headers: { 'X-Api-Key': phpApiKeyAl() },
+    cache: 'no-store',
+  });
   if (!yanit.ok) throw new Error(`MariaDB API HTTP ${yanit.status}`);
   return (await yanit.json()) as MariaDbYanit<T>;
 }
@@ -29,7 +44,7 @@ export async function mariaDbGetIstek<T>(parametreler: Record<string, string | n
 export async function mariaDbPostIstek<T>(islem: string, govde: Record<string, unknown>): Promise<MariaDbYanit<T>> {
   const yanit = await fetch(`${MARIADB_API_URL}?islem=${encodeURIComponent(islem)}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Api-Key': phpApiKeyAl() },
     body: JSON.stringify(tanimsizAlanlariTemizle(govde)),
   });
   if (!yanit.ok) throw new Error(`MariaDB API HTTP ${yanit.status}`);

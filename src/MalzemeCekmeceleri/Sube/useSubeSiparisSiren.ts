@@ -6,6 +6,7 @@ import { subeSirenDinle, subeSireniniBaslat, subeSireniniDurdur } from './subeZi
 export function useSubeSiparisSiren(subeHazirMi: boolean, aktifSubeId: string) {
   const [siparisler, setSiparisler] = useState<SubeSiparisi[]>([]);
   const [sirenCaliyor, setSirenCaliyor] = useState(false);
+  const [siparisOkumaHatasi, setSiparisOkumaHatasi] = useState('');
   const oncekiSayiRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -15,33 +16,28 @@ export function useSubeSiparisSiren(subeHazirMi: boolean, aktifSubeId: string) {
 
   useEffect(() => {
     if (!subeHazirMi || !aktifSubeId) {
-      setSiparisler([]);
-      oncekiSayiRef.current = null;
-      subeSireniniDurdur();
+      setSiparisler([]); setSiparisOkumaHatasi('');
+      oncekiSayiRef.current = null; subeSireniniDurdur();
       return;
     }
     oncekiSayiRef.current = null;
+    setSiparisOkumaHatasi('');
     const durdur = subeSiparisleriniCanliDinle(
       aktifSubeId,
       (liste) => {
-        if (oncekiSayiRef.current !== null && liste.length > oncekiSayiRef.current) {
-          subeSireniniBaslat();
-        }
+        setSiparisOkumaHatasi('');
+        if (oncekiSayiRef.current !== null && liste.length > oncekiSayiRef.current) subeSireniniBaslat();
         oncekiSayiRef.current = liste.length;
         setSiparisler(liste);
       },
-      (hata) => console.warn('Şube siparişleri canlı dinleme yetki uyarısı:', hata.message)
+      (hata) => {
+        console.warn('Şube siparişleri canlı dinleme hatası:', hata.message);
+        setSiparisOkumaHatasi('Canlı sipariş akışı okunamadı. Bağlantı veya yetkinizi kontrol edin.');
+      }
     );
-    return () => {
-      durdur();
-      oncekiSayiRef.current = null;
-      subeSireniniDurdur();
-    };
+    return () => { durdur(); oncekiSayiRef.current = null; subeSireniniDurdur(); };
   }, [subeHazirMi, aktifSubeId]);
 
-  const aktifSiparisSayisi = siparisler.filter(
-    (s) => s.durum !== 'teslim_edildi' && s.durum !== 'iptal'
-  ).length;
-
-  return { siparisler, sirenCaliyor, aktifSiparisSayisi };
+  const aktifSiparisSayisi = siparisler.filter((s) => s.durum !== 'teslim_edildi' && s.durum !== 'iptal').length;
+  return { siparisler, sirenCaliyor, aktifSiparisSayisi, siparisOkumaHatasi };
 }

@@ -26,7 +26,7 @@ export const SubeYoneticisiPaneli: React.FC = () => {
       <SubeMobilUstCubuk subeler={p.subeler} aktifSubeId={p.aktifSubeId} gosterilenSubeAdi={p.gosterilenSubeAdi} mobilAltBaslik={p.mobilAltBaslik} mobilLogoSrc={p.mobilLogoSrc} subeAcikMi={p.subeAcikMi} durumGuncelleniyor={p.durumGuncelleniyor} onLogoHatasi={() => p.setLogoHatali(true)} onSubeSec={p.subeSec} onAcikKapaliToggle={p.acikKapaliToggle} />
       <SubeMasaustuUstCubuk subeler={p.subeler} aktifSubeId={p.aktifSubeId} gosterilenSubeAdi={p.gosterilenSubeAdi} yoneticiAdi={p.aktifKullanici?.ad_soyad} mobilLogoSrc={p.mobilLogoSrc} onLogoHatasi={() => p.setLogoHatali(true)} onSubeSec={p.subeSec} onCikisYap={p.cikisYap} />
       <main className="flex-1 p-3.5 sm:p-5 lg:p-6 pb-24 lg:pb-6 max-w-7xl mx-auto w-full space-y-4 lg:space-y-6">
-        <SubePaneliDurumUyari subeYukleniyor={p.subeYukleniyor} aktifSubeId={p.aktifSubeId} subeAcikMi={p.subeAcikMi} />
+        <SubePaneliDurumUyari subeYukleniyor={p.subeYukleniyor} aktifSubeId={p.aktifSubeId} subeAcikMi={p.subeAcikMi} okumaHatasi={p.okumaHatasi} />
         <ApkGuncellemeUyarisi />
         {p.sirenCaliyor && <SubeSirenUyariBandi />}
         <div className="hidden lg:block">
@@ -39,8 +39,8 @@ export const SubeYoneticisiPaneli: React.FC = () => {
         <SubeMasaustuSekmeCubugu masaustuSekmesi={masaustuSekmesi} toplamSiparis={p.siparisler.length} onSekmeSec={p.setAktifSekme} />
         {p.aktifSekme === 'subem' && <SubeMobilSubemSekmesi aktifSube={p.aktifSube} aktifKullanici={p.aktifKullanici} gosterilenSubeAdi={p.gosterilenSubeAdi} subeAcikMi={p.subeAcikMi} onCanliYayinToggle={p.canliYayinToggle} onDurumDegistir={p.durumDegistir} onSaatleriKaydet={p.saatleriKaydet} onKapakGuncelle={p.kapakGuncelle} onCikisYap={p.cikisYap} />}
         <div className={p.aktifSekme === 'subem' ? 'hidden lg:block' : 'block'}>
-          {(p.aktifSekme === 'tedarik_kazanc' || (p.aktifSekme === 'subem' && masaustuSekmesi === 'tedarik_kazanc')) && <SubeTedarikVeKazanc subeId={p.aktifSubeId} subeAdi={p.gosterilenSubeAdi} urunler={p.urunler} siparisler={p.siparisler} onYenile={() => {}} />}
-          {p.aktifSekme === 'stoklar' && <SubeStokYonetimi subeId={p.aktifSubeId} subeAdi={p.gosterilenSubeAdi} urunler={p.urunler} onStokGuncellendi={() => {}} />}
+          {(p.aktifSekme === 'tedarik_kazanc' || (p.aktifSekme === 'subem' && masaustuSekmesi === 'tedarik_kazanc')) && <SubeTedarikVeKazanc subeId={p.aktifSubeId} subeAdi={p.gosterilenSubeAdi} urunler={p.urunler} siparisler={p.siparisler} onYenile={p.verileriYenile} />}
+          {p.aktifSekme === 'stoklar' && <SubeStokYonetimi subeId={p.aktifSubeId} subeAdi={p.gosterilenSubeAdi} urunler={p.urunler} onStokGuncellendi={p.verileriYenile} />}
           {p.aktifSekme === 'mutfaklar' && <SubeMutfaklarSekmesi />}
           {(p.aktifSekme === 'siparisler' || p.aktifSekme === 'subem') && <SubeSiparisYonetimi subeId={p.aktifSubeId} siparisler={p.siparisler} />}
         </div>

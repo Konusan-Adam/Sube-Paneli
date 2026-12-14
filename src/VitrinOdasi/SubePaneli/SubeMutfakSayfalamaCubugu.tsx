@@ -12,7 +12,7 @@ export const SubeMutfakSayfalamaCubugu: React.FC<Props> = ({
   sayfa, toplamSayfa, toplamMutfak, onSayfaDegistir,
 }) => {
   if (toplamSayfa <= 1) return null;
-  const buton = 'px-3 py-1.5 rounded-xl bg-[#180A1F] border border-[#521E5C] text-xs font-bold text-white hover:border-[#DDAF53] disabled:opacity-40 cursor-pointer flex items-center gap-1';
+  const buton = 'min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-xl bg-[#180A1F] border border-[#521E5C] text-xs font-bold text-white hover:border-[#DDAF53] disabled:opacity-40 cursor-pointer flex items-center gap-1';
 
   return (
     <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#3E1646]">

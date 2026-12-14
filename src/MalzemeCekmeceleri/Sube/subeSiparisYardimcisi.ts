@@ -32,6 +32,8 @@ export function siparisDurumRozeti(durum: SubeSiparisi['durum']): { sinif: strin
 export function bosSiparisMesaji(seciliDurum: string): string {
   if (seciliDurum === 'hazirlaniyor') return 'Hazırlanıyor aşamasında sipariş bulunmuyor.';
   if (seciliDurum === 'teslime_hazir') return 'Teslime hazır aşamasında sipariş bulunmuyor.';
+  if (seciliDurum === 'kuryede') return 'Kuryede veya yolda olan sipariş bulunmuyor.';
   if (seciliDurum === 'teslim_edildi') return 'Teslim edilmiş sipariş bulunmuyor.';
-  return 'Bu şubeye ait aktif sipariş bulunmuyor.';
+  if (seciliDurum === 'iptal') return 'İptal edilmiş sipariş bulunmuyor.';
+  return 'Bu şubeye ait sipariş bulunmuyor.';
 }

@@ -72,6 +72,7 @@ public class DinleyiciServisi extends Service {
     private final Map<String, String> bilinenSiparisDurumlari = new HashMap<>();
     private boolean ilkTaramaTamam = false;
     private String aktifDinlenenSubeId = "";
+    private boolean durumFiltresiDestekleniyor = true;
 
     private MediaPlayer zilCalar;
     private Vibrator titresimMotoru;
@@ -221,7 +222,7 @@ public class DinleyiciServisi extends Service {
             public void run() {
                 firestoreSiparisleriniTara();
             }
-        }, 5, 45, TimeUnit.SECONDS);
+        }, 5, 75, TimeUnit.SECONDS);
     }
 
     private void zamanlayiciyiDurdur() {
@@ -254,15 +255,37 @@ public class DinleyiciServisi extends Service {
             kaynakDizi.put(new JSONObject().put("collectionId", "sube_siparisleri"));
             yapilandirilmis.put("from", kaynakDizi);
 
-            JSONObject alanFiltre = new JSONObject();
-            alanFiltre.put("field", new JSONObject().put("fieldPath", "sube_id"));
-            alanFiltre.put("op", "EQUAL");
-            alanFiltre.put("value", new JSONObject().put("stringValue", subeId));
+            JSONObject subeFiltre = new JSONObject();
+            subeFiltre.put("field", new JSONObject().put("fieldPath", "sube_id"));
+            subeFiltre.put("op", "EQUAL");
+            subeFiltre.put("value", new JSONObject().put("stringValue", subeId));
 
-            JSONObject filtre = new JSONObject();
-            filtre.put("fieldFilter", alanFiltre);
-            yapilandirilmis.put("where", filtre);
-            yapilandirilmis.put("limit", 25);
+            if (durumFiltresiDestekleniyor) {
+                JSONArray haricDegerler = new JSONArray();
+                haricDegerler.put(new JSONObject().put("stringValue", "teslim_edildi"));
+                haricDegerler.put(new JSONObject().put("stringValue", "iptal"));
+
+                JSONObject durumFiltre = new JSONObject();
+                durumFiltre.put("field", new JSONObject().put("fieldPath", "durum"));
+                durumFiltre.put("op", "NOT_IN");
+                durumFiltre.put("value", new JSONObject().put("arrayValue", new JSONObject().put("values", haricDegerler)));
+
+                JSONArray filtreler = new JSONArray();
+                filtreler.put(new JSONObject().put("fieldFilter", subeFiltre));
+                filtreler.put(new JSONObject().put("fieldFilter", durumFiltre));
+
+                JSONObject birlesikFiltre = new JSONObject();
+                birlesikFiltre.put("op", "AND");
+                birlesikFiltre.put("filters", filtreler);
+
+                yapilandirilmis.put("where", new JSONObject().put("compositeFilter", birlesikFiltre));
+                yapilandirilmis.put("limit", 25);
+            } else {
+                JSONObject filtre = new JSONObject();
+                filtre.put("fieldFilter", subeFiltre);
+                yapilandirilmis.put("where", filtre);
+                yapilandirilmis.put("limit", 15);
+            }
             sorguGovdesi.put("structuredQuery", yapilandirilmis);
 
             URL adres = new URL(FIRESTORE_SORGU_URL);
@@ -282,6 +305,13 @@ public class DinleyiciServisi extends Service {
             }
 
             int durumKodu = baglanti.getResponseCode();
+            if (durumKodu == 400 && durumFiltresiDestekleniyor) {
+                durumFiltresiDestekleniyor = false;
+                baglanti.disconnect();
+                baglanti = null;
+                firestoreSiparisleriniTara();
+                return;
+            }
             if (durumKodu < 200 || durumKodu >= 300) {
                 return;
             }

@@ -25,7 +25,7 @@ export const ZilSesiSecimModali: React.FC<ZilSesiSecimModaliProps> = ({ acik, ka
               <p className="text-xs text-[#A872B5]">Ekran kapalıyken çalacak şube alarm zilini seçin</p>
             </div>
           </div>
-          <button type="button" onClick={kapat} className="w-9 h-9 rounded-xl bg-[#2A102E] hover:bg-[#3E1646] text-stone-300 flex items-center justify-center cursor-pointer" aria-label="Kapat"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={kapat} className="w-11 h-11 rounded-xl bg-[#2A102E] hover:bg-[#3E1646] text-stone-300 flex items-center justify-center cursor-pointer" aria-label="Kapat"><X className="w-5 h-5" /></button>
         </div>
         <div className="p-4 sm:p-5 space-y-4 max-h-[78vh] overflow-y-auto">
           {z.hataMesaji && <div className="px-3.5 py-2.5 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs font-semibold">{z.hataMesaji}</div>}
@@ -34,7 +34,7 @@ export const ZilSesiSecimModali: React.FC<ZilSesiSecimModaliProps> = ({ acik, ka
           <ZilSesVePilAyarlari sesSeviyesi={z.ayarlar.sesSeviyesi} pilBilgisi={z.pilBilgisi} onSesSeviyesiDegistir={z.sesSeviyesiDegistir} onPilMuafiyetiIste={z.pilMuafiyetiIste} />
         </div>
         <div className="px-5 py-3.5 bg-[#180A1F] border-t border-[#3E1646] flex justify-end">
-          <button type="button" onClick={kapat} className="px-5 py-2.5 rounded-xl bg-[#DDAF53] hover:bg-[#e8be68] text-[#180A1F] text-xs font-black cursor-pointer">Tamam ve Kaydet</button>
+          <button type="button" onClick={kapat} className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#DDAF53] hover:bg-[#e8be68] text-[#180A1F] text-xs font-black cursor-pointer">Tamam ve Kaydet</button>
         </div>
       </div>
     </div>

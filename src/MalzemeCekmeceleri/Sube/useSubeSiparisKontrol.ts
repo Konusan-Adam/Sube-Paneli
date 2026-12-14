@@ -30,7 +30,7 @@ export function useSubeSiparisKontrol(subeId: string, disSiparisler?: SubeSipari
     if (!hedef || (yeniDurum === 'teslim_edildi' && hedef.teslimat_tipi === 'teslimat')) return;
     setIslemHatasi(''); setIslemdeId(siparisId);
     try {
-      const ok = await subeSiparisiDurumGuncelle(siparisId, yeniDurum);
+      const ok = await subeSiparisiDurumGuncelle(siparisId, yeniDurum, hedef);
       if (!ok) { setIslemHatasi('Sipariş durumu güncellenemedi. Lütfen tekrar deneyin.'); return; }
       subeSireniniDurdur();
       if (yeniDurum === 'teslim_edildi') {
@@ -44,7 +44,7 @@ export function useSubeSiparisKontrol(subeId: string, disSiparisler?: SubeSipari
     if (!hedef || islemdeId) return;
     setIslemHatasi(''); setIslemdeId(siparisId);
     try {
-      const sonuc = await subeSiparisiIptalEtVeStokIadeEt(siparisId, subeId);
+      const sonuc = await subeSiparisiIptalEtVeStokIadeEt(siparisId, subeId, hedef);
       if (!sonuc.basarili) { setIslemHatasi(sonuc.hata || 'Sipariş iptal edilemedi.'); return; }
       subeSireniniDurdur(); setIptalOnayId(null);
       void hukukiOnayDamgalaVeKaydet({ islemTuru: 'iptal', sozlesmeTuru: 'iptal_iade_kosullari', ilgiliKayitId: hedef.siparis_kodu || hedef.id, ekDetay: `Şube: ${hedef.sube_adi || subeId} | Sipariş: ${hedef.siparis_kodu || hedef.id} | Müşteri: ${hedef.musteri_adi} | Tutar: ${hedef.toplam_tutar} ₺ | Stok İade: Evet` });

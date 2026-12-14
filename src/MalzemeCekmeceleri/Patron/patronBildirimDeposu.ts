@@ -38,16 +38,16 @@ export const patronBildirimleriniOkunduIsaretle = (): void => {
     const okunmamislar = mevcut.filter((b) => !b.okundu_mu);
     localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(mevcut.map((b) => ({ ...b, okundu_mu: true }))));
     if (canliFirebaseAktifMi() && okunmamislar.length > 0) {
-      void (async () => { for (const b of okunmamislar) await belgeKaydet('patron_bildirimleri', b.id, { okundu_mu: true }).catch(() => {}); })();
+      void (async () => { for (const b of okunmamislar) await belgeKaydet('patron_bildirimleri', b.id, { okundu_mu: true }).catch((h) => console.warn('Bildirim okundu hatası:', h)); })();
     }
     olayTetikle(null);
-  } catch {}
+  } catch (e) { console.warn('Bildirim okundu işaretlenemedi:', e); }
 };
 
 export const patronBildirimiSil = (id: string): void => {
   try {
     localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(patronBildirimleriniGetir().filter((b) => b.id !== id)));
-    if (canliFirebaseAktifMi()) belgeSil('patron_bildirimleri', id).catch(() => {});
+    if (canliFirebaseAktifMi()) belgeSil('patron_bildirimleri', id).catch((h) => console.warn('Bildirim silme hatası:', h));
     olayTetikle(null);
-  } catch {}
+  } catch (e) { console.warn('Bildirim silinemedi:', e); }
 };

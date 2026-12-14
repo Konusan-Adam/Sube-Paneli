@@ -23,7 +23,7 @@ export const TedarikUrunOnizlemeVeOzel: React.FC<Props> = ({
     {secilenYemek && (
       <div className="p-3 rounded-xl bg-[#220E29] border border-[#3E1646] flex items-center gap-3">
         {secilenYemek.gorsel_url ? (
-          <img src={secilenYemek.gorsel_url} alt={secilenYemek.baslik} className="w-12 h-12 rounded-lg object-cover border border-[#521E5C] shrink-0" />
+          <img src={secilenYemek.gorsel_url} alt={secilenYemek.baslik} onError={(e) => { e.currentTarget.style.display = 'none'; }} className="w-12 h-12 rounded-lg object-cover border border-[#521E5C] shrink-0" />
         ) : (
           <div className="w-12 h-12 rounded-lg bg-[#2A102E] border border-[#521E5C] flex items-center justify-center text-[#DDAF53] shrink-0"><UtensilsCrossed className="w-5 h-5" /></div>
         )}
@@ -40,11 +40,11 @@ export const TedarikUrunOnizlemeVeOzel: React.FC<Props> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[#220E29] border border-[#3E1646]">
         <div>
           <label className="block text-[#CFA353] font-semibold mb-1">Şubeye Özel Ürün Adı</label>
-          <input type="text" value={ozelUrunAdi} onChange={(e) => onOzelUrunAdiDegistir(e.target.value)} placeholder="Örn: Haşhaşlı Bükme (Tepsi)" className="w-full bg-[#2A102E] border border-[#521E5C] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#DDAF53]" required />
+          <input type="text" maxLength={80} value={ozelUrunAdi} onChange={(e) => onOzelUrunAdiDegistir(e.target.value)} placeholder="Örn: Haşhaşlı Bükme (Tepsi)" className="w-full min-h-[42px] bg-[#2A102E] border border-[#521E5C] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#DDAF53]" required />
         </div>
         <div>
           <label className="block text-[#CFA353] font-semibold mb-1">Kategori</label>
-          <input type="text" value={ozelKategori} onChange={(e) => onOzelKategoriDegistir(e.target.value)} placeholder="Örn: Hamur İşleri" className="w-full bg-[#2A102E] border border-[#521E5C] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#DDAF53]" />
+          <input type="text" maxLength={40} value={ozelKategori} onChange={(e) => onOzelKategoriDegistir(e.target.value)} placeholder="Örn: Hamur İşleri" className="w-full min-h-[42px] bg-[#2A102E] border border-[#521E5C] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#DDAF53]" />
         </div>
       </div>
     )}

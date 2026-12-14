@@ -30,7 +30,7 @@ const TSA_ZAMAN_ASIMI_MS = 3200;
 
 const TSA_SAGLAYICILARI = [
   { ad: 'freetsa.org', url: 'https://freetsa.org/tsr' },
-  { ad: 'digicert.com', url: 'http://timestamp.digicert.com' },
+  { ad: 'digicert.com', url: 'https://timestamp.digicert.com' },
 ] as const;
 
 // Gizli anahtar env üzerinden okunur; tanımlı değilse süreç içi rastgele anahtar üretilir.

@@ -1,20 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, Minus, Package, Plus } from 'lucide-react';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 
-interface Props {
-  urun: SubeUrunu;
-  islemde: boolean;
-  onStokDegistir: (urun: SubeUrunu, miktar: number) => void;
-}
+interface Props { urun: SubeUrunu; islemde: boolean; onStokDegistir: (urun: SubeUrunu, miktar: number) => void; }
 
 export const SubeStokUrunKarti: React.FC<Props> = ({ urun, islemde, onStokDegistir }) => {
+  const [gorselHatali, setGorselHatali] = useState(false);
   const kritikStok = urun.stok_adedi <= 5;
   return (
     <div className={`bg-[#180A1F] border rounded-xl p-4 flex flex-col justify-between gap-3 transition-all ${kritikStok ? 'border-amber-500/60 bg-amber-950/20' : 'border-[#3E1646]'}`}>
       <div className="flex items-start gap-3">
-        {urun.gorsel_url ? (
-          <img src={urun.gorsel_url} alt={urun.ad} className="w-14 h-14 rounded-lg object-cover shrink-0 border border-[#521E5C]" />
+        {urun.gorsel_url && !gorselHatali ? (
+          <img src={urun.gorsel_url} alt={urun.ad} onError={() => setGorselHatali(true)} className="w-14 h-14 rounded-lg object-cover shrink-0 border border-[#521E5C]" />
         ) : (
           <div className="w-14 h-14 rounded-lg bg-[#2A102E] flex items-center justify-center text-stone-400 shrink-0"><Package className="w-6 h-6" /></div>
         )}

@@ -30,23 +30,9 @@ export async function sunucuyaGorselYukle(
         return { basarili: true, url: veri.url, klasor: veri.klasor || klasor, dosyaAdi: veri.dosyaAdi || dosyaAdi };
       }
     }
-  } catch {}
-
-  if (opt?.veriUrl) {
-    try {
-      const yanit = await fetch('/api/gorsel-yukle', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resimBase64: opt.veriUrl, dosyaAdi, klasor }),
-      });
-      if (yanit.ok) {
-        const veri = await yanit.json();
-        const url = veri.url || veri.yerelUrl;
-        if ((veri.basarili === true || veri.durum === 'basarili') && url) {
-          return { basarili: true, url, klasor: veri.klasor || klasor, dosyaAdi: veri.dosyaAdi || dosyaAdi };
-        }
-      }
-    } catch {}
-    return { basarili: true, url: opt.veriUrl, klasor, dosyaAdi };
+    return { basarili: false, hata: `Görsel sunucusu yüklemeyi onaylamadı (HTTP ${yanit.status}).` };
+  } catch (hata) {
+    console.warn('Görsel yükleme sunucu hatası:', hata);
+    return { basarili: false, hata: 'Görsel yükleme sunucusuna ulaşılamadı. Lütfen internet bağlantınızı kontrol edin.' };
   }
-  return { basarili: false, hata: 'Görsel işlenemedi. Lütfen geçerli bir resim dosyası seçin.' };
 }

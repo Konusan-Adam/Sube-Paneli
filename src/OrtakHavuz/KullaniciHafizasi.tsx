@@ -15,7 +15,7 @@ interface SubeKullaniciHafizaTipi {
   yetkisizYonlendirmeMesajiniTemizle: () => void; subeSec: (subeId: string) => void;
   subeGuncelle: (subeId: string, guncelVeri: Partial<GelAlSubesi>) => Promise<boolean>;
   girisYap: (telefon: string, sifre: string, guvenlik?: GirisGuvenlikKontrolu) => Promise<GirisYaniti>;
-  cikisYap: () => void; panelDegistir: (panel: string) => void;
+  cikisYap: () => void;
 }
 
 const KullaniciContext = createContext<SubeKullaniciHafizaTipi | undefined>(undefined);
@@ -47,7 +47,7 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
       return { basarili: true };
     } catch { return { basarili: false, hata: 'Bağlantı sırasında bir sorun oluştu. Lütfen tekrar deneyin.' }; } finally { setYukleniyor(false); }
   };
-  return <KullaniciContext.Provider value={{ aktifKullanici, yukleniyor, subeler, subeYukleniyor, aktifSube, aktifSubeId, yetkisizYonlendirmeMesaji, yetkisizYonlendirmeMesajiniTemizle, subeSec, subeGuncelle, girisYap, cikisYap, panelDegistir: () => {} }}>{children}</KullaniciContext.Provider>;
+  return <KullaniciContext.Provider value={{ aktifKullanici, yukleniyor, subeler, subeYukleniyor, aktifSube, aktifSubeId, yetkisizYonlendirmeMesaji, yetkisizYonlendirmeMesajiniTemizle, subeSec, subeGuncelle, girisYap, cikisYap }}>{children}</KullaniciContext.Provider>;
 };
 
 export const kullaniciHafizasiKullan = (): SubeKullaniciHafizaTipi => {

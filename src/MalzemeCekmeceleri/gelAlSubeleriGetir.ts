@@ -9,25 +9,23 @@ export { aktifSubeyiCoz };
 export function gelAlSubeleriGetir(aktifMi: boolean = true) {
   const [subeler, setSubeler] = useState<GelAlSubesi[]>([]);
   const [yukleniyor, setYukleniyor] = useState<boolean>(true);
+  const [okumaHatasi, setOkumaHatasi] = useState<string>('');
 
   useEffect(() => {
-    if (!aktifMi) { setSubeler([]); setYukleniyor(false); return; }
+    if (!aktifMi) { setSubeler([]); setYukleniyor(false); setOkumaHatasi(''); return; }
     let iptal = false;
-    setYukleniyor(true);
+    setYukleniyor(true); setOkumaHatasi('');
     const durdur = koleksiyonuCanliDinle<GelAlSubesi>(
       'gel_al_subeleri',
       (gelen) => {
         if (iptal) return;
         const liste = (gelen || []).map(subeKaydiniNormallestir).filter((s) => Boolean(s.id)).sort((a, b) => (a.ad || '').localeCompare(b.ad || '', 'tr'));
-        setSubeler(liste); setYukleniyor(false);
+        setSubeler(liste); setYukleniyor(false); setOkumaHatasi('');
       },
-      (hata) => { console.warn('Şubeler MariaDB dinleme uyarısı:', hata.message); if (!iptal) { setSubeler([]); setYukleniyor(false); } }
+      (hata) => { console.warn('Şubeler MariaDB dinleme uyarısı:', hata.message); if (!iptal) { setSubeler([]); setYukleniyor(false); setOkumaHatasi('Şube listesi sunucudan alınamadı.'); } }
     );
     return () => { iptal = true; durdur(); };
   }, [aktifMi]);
-
-  const subeEkle = async (_yeniSube: Omit<GelAlSubesi, 'id' | 'kimlik'>): Promise<boolean> => false;
-  const subeSil = async (_subeId: string): Promise<boolean> => false;
 
   const subeGuncelle = async (subeId: string, guncelVeri: Partial<GelAlSubesi>): Promise<boolean> => {
     const temizId = String(subeId || '').trim();
@@ -42,5 +40,5 @@ export function gelAlSubeleriGetir(aktifMi: boolean = true) {
     return false;
   };
 
-  return { subeler, yukleniyor, subeEkle, subeGuncelle, subeSil };
+  return { subeler, yukleniyor, okumaHatasi, subeGuncelle };
 }

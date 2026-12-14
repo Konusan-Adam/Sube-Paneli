@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChefHat, ChevronDown, ChevronUp, Loader2, MapPin } from 'lucide-react';
 import { MutfakTipi, YemekTipi } from '@/src/veritabani/VeriTipleri';
 import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
@@ -9,17 +9,16 @@ interface Props {
   yemekler?: YemekTipi[]; hata?: string; onAcKapat: (mutfak: MutfakTipi) => void;
 }
 
-export const SubeMutfakAkordeonSatiri: React.FC<Props> = ({
-  mutfak, acikMi, yukleniyorMu, yemekler, hata, onAcKapat,
-}) => {
+export const SubeMutfakAkordeonSatiri: React.FC<Props> = ({ mutfak, acikMi, yukleniyorMu, yemekler, hata, onAcKapat }) => {
+  const [gorselHatali, setGorselHatali] = useState(false);
   const gorsel = gorselUrlGuvenliYap(mutfak.gorsel_url);
   const onayliMi = mutfak.onayli_mi !== false;
   const konum = [mutfak.mahalle, mutfak.ilce].filter(Boolean).join(', ') || mutfak.adres || 'Afyonkarahisar';
   return (
     <div className={`rounded-xl border transition-colors ${acikMi ? 'bg-[#1D0B24] border-[#DDAF53]/80' : 'bg-[#180A1F] border-[#3E1646] hover:border-[#6D237A]'}`}>
-      <button type="button" onClick={() => onAcKapat(mutfak)} className="w-full p-3 flex items-center justify-between gap-3 text-left cursor-pointer">
+      <button type="button" onClick={() => onAcKapat(mutfak)} className="w-full min-h-[56px] p-3 flex items-center justify-between gap-3 text-left cursor-pointer">
         <div className="flex items-center gap-3 min-w-0">
-          {gorsel ? <img src={gorsel} alt={mutfak.ad} className="w-11 h-11 rounded-lg object-cover border border-[#521E5C] shrink-0" /> : <div className="w-11 h-11 rounded-lg bg-[#2A102E] border border-[#521E5C] flex items-center justify-center shrink-0"><ChefHat className="w-5 h-5 text-[#DDAF53]" /></div>}
+          {gorsel && !gorselHatali ? <img src={gorsel} alt={mutfak.ad} onError={() => setGorselHatali(true)} className="w-11 h-11 rounded-lg object-cover border border-[#521E5C] shrink-0" /> : <div className="w-11 h-11 rounded-lg bg-[#2A102E] border border-[#521E5C] flex items-center justify-center shrink-0"><ChefHat className="w-5 h-5 text-[#DDAF53]" /></div>}
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h4 className="text-xs sm:text-sm font-bold text-white truncate">{mutfak.ad}</h4>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { GelAlSubesi } from '@/src/veritabani/SubeTipleri';
-import { SubeAyarGuncellemesi, saatiNormallestir, subeSaatleriniCoze } from '@/src/MalzemeCekmeceleri/Sube/subeSaatYardimcisi';
+import { SubeAyarGuncellemesi, calismaSaatleriGecerliMi, hazirlanmaSuresiGecerliMi, saatiNormallestir, subeSaatleriniCoze } from '@/src/MalzemeCekmeceleri/Sube/subeSaatYardimcisi';
 import { SubeBilgiUstSatir } from './SubeBilgiUstSatir';
 import { SubeCalismaSaatFormu } from './SubeCalismaSaatFormu';
 
@@ -14,9 +14,9 @@ interface Props {
 
 export const SubeBilgiKarti: React.FC<Props> = ({ sube, onCanliYayinToggle, onKapakGuncelle, onDurumDegistir, onSaatleriKaydet }) => {
   const subeAcikMi = sube.acik_mi !== false;
-  const baslangic = subeSaatleriniCoze(sube);
-  const [acilisSaati, setAcilisSaati] = useState(baslangic.acilis);
-  const [kapanisSaati, setKapanisSaati] = useState(baslangic.kapanis);
+  const bas = subeSaatleriniCoze(sube);
+  const [acilisSaati, setAcilisSaati] = useState(bas.acilis);
+  const [kapanisSaati, setKapanisSaati] = useState(bas.kapanis);
   const [hazirlanmaSuresi, setHazirlanmaSuresi] = useState(sube.hazirlanma_suresi || '15-20 dk');
   const [durumKaydediliyor, setDurumKaydediliyor] = useState(false);
   const [saatKaydediliyor, setSaatKaydediliyor] = useState(false);
@@ -39,12 +39,12 @@ export const SubeBilgiKarti: React.FC<Props> = ({ sube, onCanliYayinToggle, onKa
     e.preventDefault();
     if (!onSaatleriKaydet || saatKaydediliyor) return;
     setHataMesaji(''); setKayitBasarili(false);
-    const acilis = saatiNormallestir(acilisSaati, '');
-    const kapanis = saatiNormallestir(kapanisSaati, '');
+    const acilis = saatiNormallestir(acilisSaati, ''), kapanis = saatiNormallestir(kapanisSaati, ''), haz = hazirlanmaSuresi.trim();
     if (!acilis || !kapanis) return setHataMesaji('Geçerli bir açılış ve kapanış saati seçin.');
+    if (!calismaSaatleriGecerliMi(acilis, kapanis)) return setHataMesaji('Kapanış saati açılış saatinden sonra olmalıdır.');
+    if (!hazirlanmaSuresiGecerliMi(haz)) return setHataMesaji('Hazırlanma süresini rakam içerecek şekilde girin (ör. 15-20 dk).');
     setSaatKaydediliyor(true);
     try {
-      const haz = hazirlanmaSuresi.trim();
       const sonuc = await onSaatleriKaydet({ acik_mi: subeAcikMi, acilis_saati: acilis, kapanis_saati: kapanis, calisma_saatleri: `${acilis} - ${kapanis}`, ...(haz ? { hazirlanma_suresi: haz } : {}) });
       if (sonuc === false) setHataMesaji('Saatler kaydedilemedi. Lütfen tekrar deneyin.');
       else { setKayitBasarili(true); setTimeout(() => setKayitBasarili(false), 2500); }

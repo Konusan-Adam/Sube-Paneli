@@ -5,7 +5,7 @@ import { aktifYetkiliOturumuAyarla, aktifYetkiliOturumuTemizle } from '@/src/Mal
 import { auth } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeyiCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { androidOturumBildir, androidOturumKapatBildir, androidZilAyariniSenkronizeEt } from '@/src/MalzemeCekmeceleri/Mobil/AndroidKopruServisi';
-import { OTURUM_ANAHTARI } from './oturumDepolamaYardimcisi';
+import { OTURUM_ANAHTARI, oturumKaydet } from './oturumDepolamaYardimcisi';
 
 export function useOturumGuvenlikIzleyici(
   rolYetkiliMi: boolean,
@@ -27,7 +27,7 @@ export function useOturumGuvenlikIzleyici(
     let iptal = false;
     if (rolYetkiliMi && aktifKullanici) {
       aktifYetkiliOturumuAyarla(aktifKullanici, aktifSubeId);
-      try { localStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(aktifKullanici)); } catch {}
+      oturumKaydet(aktifKullanici);
       if (!aktifSubeId) return () => { iptal = true; };
       void (async () => {
         let belirtec = '';

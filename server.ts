@@ -81,6 +81,14 @@ async function sunucuyuBaslat() {
     }
   });
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ basarili: false, hata: 'İstenen API uç noktası bulunamadı.' });
+  });
+
+  app.use('/apk', (_req, res) => {
+    res.status(404).json({ basarili: false, hata: 'İstenen APK kaynağı bulunamadı.' });
+  });
+
   if (!uretimModu) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -100,6 +108,16 @@ async function sunucuyuBaslat() {
       }
     });
   }
+
+  app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('Beklenmeyen sunucu hatası:', err);
+    if (res.headersSent) return;
+    if (req.path.startsWith('/api') || req.path.startsWith('/apk')) {
+      res.status(500).json({ basarili: false, hata: 'Sunucu tarafında beklenmeyen bir hata oluştu.' });
+      return;
+    }
+    res.status(500).send('Sunucu tarafında beklenmeyen bir hata oluştu.');
+  });
 
   app.listen(port, '0.0.0.0', () => {
     console.log(`Şube Paneli sunucusu http://0.0.0.0:${port} adresinde çalışıyor.`);

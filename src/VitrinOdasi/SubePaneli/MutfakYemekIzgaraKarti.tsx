@@ -1,14 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChefHat, UtensilsCrossed } from 'lucide-react';
 import { YemekTipi } from '@/src/veritabani/VeriTipleri';
 import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
 
-interface Props {
-  yemek: YemekTipi;
-  mutfakAdi: string;
-}
+interface Props { yemek: YemekTipi; mutfakAdi: string; }
 
 export const MutfakYemekIzgaraKarti: React.FC<Props> = ({ yemek, mutfakAdi }) => {
+  const [gorselHatali, setGorselHatali] = useState(false);
   const gorsel = gorselUrlGuvenliYap(yemek.gorsel_url);
   const tukendi = yemek.tukendi_mi === true || yemek.stokta_var_mi === false;
 
@@ -16,8 +14,8 @@ export const MutfakYemekIzgaraKarti: React.FC<Props> = ({ yemek, mutfakAdi }) =>
     <div className="bg-[#180A1F] border border-[#3E1646] rounded-xl overflow-hidden flex flex-col justify-between transition-all hover:border-[#6D237A]">
       <div>
         <div className="h-36 bg-[#2A102E] relative overflow-hidden flex items-center justify-center border-b border-[#3E1646]">
-          {gorsel ? (
-            <img src={gorsel} alt={yemek.baslik} className="w-full h-full object-cover" />
+          {gorsel && !gorselHatali ? (
+            <img src={gorsel} alt={yemek.baslik} onError={() => setGorselHatali(true)} className="w-full h-full object-cover" />
           ) : (
             <UtensilsCrossed className="w-8 h-8 text-[#A872B5]/60" />
           )}

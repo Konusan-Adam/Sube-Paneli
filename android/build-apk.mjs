@@ -239,6 +239,7 @@ function webDerlemesiniHazirla() {
     stdio: 'inherit',
     env: {
       ...process.env,
+      VITE_API_BASE_URL: process.env.VITE_API_BASE_URL || process.env.APP_URL || '',
       VITE_GITHUB_RELEASE_TAG: RELEASE_ETIKET,
       VITE_DERLEME_ZAMANI: new Date().toISOString(),
     },

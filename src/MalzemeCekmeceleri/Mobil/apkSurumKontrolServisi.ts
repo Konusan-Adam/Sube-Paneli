@@ -1,7 +1,8 @@
-import { AndroidSurumBilgisi, yerliAndroidOrtamindaMi } from './AndroidKopruServisi';
+import { AndroidSurumBilgisi } from './AndroidKopruServisi';
 import {
   envDegeriAl, KURULAN_ETIKET_ANAHTARI, kurulanEtiketiKaydet, surumKarsilastir, VARSAYILAN_GITHUB_REPO,
 } from './surumYardimcisi';
+import { sunucuTabanUrlAl, sunucuUcNoktasiHazirMi } from './sunucuTabanUrlYardimcisi';
 
 export { kurulanEtiketiKaydet, surumKarsilastir };
 
@@ -11,9 +12,9 @@ export interface GuncellemeBilgisi {
 }
 
 export async function sunucudanGuncellemeKontrolEt(yerli: AndroidSurumBilgisi): Promise<GuncellemeBilgisi | null> {
+  if (!sunucuUcNoktasiHazirMi()) return null;
   try {
-    const ozel = envDegeriAl('VITE_API_BASE_URL').replace(/\/+$/, '');
-    const taban = ozel || (yerliAndroidOrtamindaMi() ? 'https://ais-pre-n7odpzo4uwztdphrws42tc-546261314622.europe-west2.run.app' : '');
+    const taban = sunucuTabanUrlAl();
     const yanit = await fetch(`${taban}/apk/apk-meta.json`, { cache: 'no-store' });
     if (!yanit.ok) return null;
     const meta = (await yanit.json()) as { surumKodu?: number; surumAdi?: string; indirmeYolu?: string };

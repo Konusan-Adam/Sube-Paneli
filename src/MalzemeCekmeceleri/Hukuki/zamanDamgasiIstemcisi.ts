@@ -1,21 +1,9 @@
 import { DamgaDurumu, HukukiIslemTuru, HukukiSozlesmeTuru } from './hukukiDelilTipleri';
+import { sunucuTabanUrlAl, sunucuUcNoktasiHazirMi } from '@/src/MalzemeCekmeceleri/Mobil/sunucuTabanUrlYardimcisi';
 
 export interface SunucuDamgaYaniti {
   sunucuUtc: string; ipAdresi: string; ozetHash: string; sozlesmeMetinHash: string;
   tsaSaglayici: string; tsaTokenBase64: string; damgaDurumu: DamgaDurumu; sunucuImzasi: string;
-}
-
-function ucNoktaAl(): string {
-  const ozel = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL
-    ? String(import.meta.env.VITE_API_BASE_URL).trim().replace(/\/+$/, '') : '';
-  if (ozel) return `${ozel}/api/zaman-damgasi/damgala`;
-  if (typeof window !== 'undefined') {
-    const kopru = (window as unknown as { AfyonAndroidKopru?: unknown }).AfyonAndroidKopru;
-    if (Boolean(kopru) || window.location.hostname === 'appassets.androidplatform.net') {
-      return 'https://ais-pre-n7odpzo4uwztdphrws42tc-546261314622.europe-west2.run.app/api/zaman-damgasi/damgala';
-    }
-  }
-  return '/api/zaman-damgasi/damgala';
 }
 
 export async function sunucuZamanDamgasiAl(
@@ -29,10 +17,11 @@ export async function sunucuZamanDamgasiAl(
     sunucuUtc: varsayilanTarih, ipAdresi: 'bilinmiyor', ozetHash: '', sozlesmeMetinHash: '',
     tsaSaglayici: 'yerel', tsaTokenBase64: '', damgaDurumu: 'yerel_ozet', sunucuImzasi: '',
   };
+  if (!sunucuUcNoktasiHazirMi()) return varsayilan;
   const controller = new AbortController();
   const zamanlayici = setTimeout(() => controller.abort(), 7500);
   try {
-    const yanit = await fetch(ucNoktaAl(), {
+    const yanit = await fetch(`${sunucuTabanUrlAl()}/api/zaman-damgasi/damgala`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(govde), signal: controller.signal,
     });

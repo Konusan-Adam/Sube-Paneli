@@ -5,6 +5,7 @@ import { girisKilitDurumunuAl } from '@/src/MalzemeCekmeceleri/Dogrulama/girisGu
 import { SubeGirisBaslik } from './SubeGirisBaslik';
 import { SubeGirisUyariKutusu } from './SubeGirisUyariKutusu';
 import { SubeGirisFormAlanlari } from './SubeGirisFormAlanlari';
+import { SubeSifreKurtarmaModali } from './SubeSifreKurtarmaModali';
 
 export const SubeGirisEkrani: React.FC = () => {
   const { girisYap, yukleniyor, yetkisizYonlendirmeMesaji, yetkisizYonlendirmeMesajiniTemizle } = kullaniciHafizasiKullan();
@@ -12,6 +13,7 @@ export const SubeGirisEkrani: React.FC = () => {
   const [sifre, setSifre] = useState('');
   const [tuzakDegeri, setTuzakDegeri] = useState('');
   const [hata, setHata] = useState('');
+  const [kurtarmaAcik, setKurtarmaAcik] = useState(false);
   const [kilitSaniyesi, setKilitSaniyesi] = useState<number>(() => {
     const durum = girisKilitDurumunuAl();
     return durum.kilitliMi ? durum.kalanSaniye : 0;
@@ -21,18 +23,14 @@ export const SubeGirisEkrani: React.FC = () => {
   useEffect(() => { formAcilisZamaniRef.current = Date.now(); }, []);
   useEffect(() => {
     if (kilitSaniyesi <= 0) return;
-    const z = window.setInterval(() => {
-      const g = girisKilitDurumunuAl();
-      setKilitSaniyesi(g.kilitliMi ? g.kalanSaniye : 0);
-    }, 1000);
+    const z = window.setInterval(() => { const g = girisKilitDurumunuAl(); setKilitSaniyesi(g.kilitliMi ? g.kalanSaniye : 0); }, 1000);
     return () => window.clearInterval(z);
   }, [kilitSaniyesi]);
 
   const gonder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (kilitSaniyesi > 0) return;
-    setHata('');
-    yetkisizYonlendirmeMesajiniTemizle();
+    setHata(''); yetkisizYonlendirmeMesajiniTemizle();
     const sonuc = await girisYap(telefon, sifre, { tuzakDegeri, formAcilisZamani: formAcilisZamaniRef.current });
     if (!sonuc.basarili) {
       setHata(sonuc.hata || 'Giriş yapılamadı.');
@@ -46,12 +44,13 @@ export const SubeGirisEkrani: React.FC = () => {
       <div className="w-full max-w-md bg-[#220E29] border border-[#521E5C] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
         <SubeGirisBaslik />
         <SubeGirisUyariKutusu kilitSaniyesi={kilitSaniyesi} gosterilenHata={hata || yetkisizYonlendirmeMesaji} />
-        <SubeGirisFormAlanlari telefon={telefon} sifre={sifre} tuzakDegeri={tuzakDegeri} yukleniyor={yukleniyor} kilitSaniyesi={kilitSaniyesi} onTelefonDegistir={setTelefon} onSifreDegistir={setSifre} onTuzakDegistir={setTuzakDegeri} onGonder={gonder} />
+        <SubeGirisFormAlanlari telefon={telefon} sifre={sifre} tuzakDegeri={tuzakDegeri} yukleniyor={yukleniyor} kilitSaniyesi={kilitSaniyesi} onTelefonDegistir={setTelefon} onSifreDegistir={setSifre} onTuzakDegistir={setTuzakDegeri} onGonder={gonder} onKurtarmaAc={() => setKurtarmaAcik(true)} />
         <div className="p-3 rounded-xl bg-[#180A1F] border border-[#3E1646] flex items-start gap-2.5 text-[11px] text-stone-400">
           <ShieldCheck className="w-4 h-4 text-[#DDAF53] shrink-0 mt-0.5" />
           <span>Dışarıdan serbest kayıt kapalıdır. Şube erişimi için yalnızca Süper Admin tarafından tanımlanan ve onaylanan yönetici hesapları kullanılabilir.</span>
         </div>
       </div>
+      <SubeSifreKurtarmaModali acikMi={kurtarmaAcik} varsayilanTelefon={telefon} onKapat={() => setKurtarmaAcik(false)} />
     </div>
   );
 };

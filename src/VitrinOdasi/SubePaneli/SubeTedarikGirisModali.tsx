@@ -30,7 +30,7 @@ export const SubeTedarikGirisModali: React.FC<Props> = (props) => {
               <p className="text-[11px] text-[#A872B5]">Onaylı mutfaklardan ürün seçin ve şube tezgahına aktarın</p>
             </div>
           </div>
-          <button type="button" onClick={props.onKapat} className="p-1.5 rounded-lg hover:bg-[#2A102E] text-stone-400 hover:text-white cursor-pointer" aria-label="Kapat"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={props.onKapat} className="w-11 h-11 rounded-xl hover:bg-[#2A102E] text-stone-400 hover:text-white flex items-center justify-center cursor-pointer" aria-label="Kapat"><X className="w-5 h-5" /></button>
         </div>
         {m.hata && (
           <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs flex items-center gap-2">
@@ -41,7 +41,7 @@ export const SubeTedarikGirisModali: React.FC<Props> = (props) => {
           <TedarikMutfakVeUrunSecici mutfaklar={m.mutfaklar} mutfaklarYukleniyor={m.mutfaklarYukleniyor} secilenTedarikciId={m.secilenTedarikciId} yemekler={m.yemekler} yemeklerYukleniyor={m.yemeklerYukleniyor} secilenYemekId={m.secilenYemekId} onTedarikciDegistir={m.setSecilenTedarikciId} onUrunSecimiDegistir={m.urunSecimiDegisti} />
           <TedarikUrunOnizlemeVeOzel secilenYemek={m.secilenYemek} ozelUrunModu={m.ozelUrunModu} ozelUrunAdi={m.ozelUrunAdi} ozelKategori={m.ozelKategori} onOzelUrunAdiDegistir={m.setOzelUrunAdi} onOzelKategoriDegistir={m.setOzelKategori} />
           <TedarikFiyatVeOzetAlani teslimAdedi={m.teslimAdedi} birimAlisFiyati={m.birimAlisFiyati} satisFiyati={m.satisFiyati} onTeslimAdediDegistir={m.setTeslimAdedi} onBirimAlisDegistir={m.setBirimAlisFiyati} onSatisFiyatiDegistir={m.setSatisFiyati} />
-          <button type="submit" disabled={m.yukleniyor || m.mutfaklarYukleniyor || !m.secilenTedarikciId} className="w-full py-2.5 bg-[#6D237A] hover:bg-[#852C94] disabled:opacity-50 text-white font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 border border-[#9633A7]">
+          <button type="submit" disabled={m.yukleniyor || m.mutfaklarYukleniyor || !m.secilenTedarikciId} className="w-full min-h-[46px] py-2.5 bg-[#6D237A] hover:bg-[#852C94] disabled:opacity-50 text-white font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 border border-[#9633A7]">
             <Plus className="w-4 h-4 text-[#DDAF53]" /><span>{m.yukleniyor ? 'Kaydediliyor...' : 'Teslimatı Onayla & Stoka Ekle'}</span>
           </button>
         </form>

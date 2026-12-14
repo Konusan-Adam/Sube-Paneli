@@ -17,7 +17,7 @@ export async function belgeKaydet(koleksiyonAdi: string, belgeId: string, veri: 
   if (!yazmaYetkisiKontrol(koleksiyonAdi, veri?.sube_id)) return false;
   const temiz = tanimsizAlanlariTemizle(veri);
   if (!firestoreKoleksiyonuMu(koleksiyonAdi)) {
-    try { return await mariaDbBelgeKaydet(koleksiyonAdi, belgeId, temiz, true); } catch { return false; }
+    try { return await mariaDbBelgeKaydet(koleksiyonAdi, belgeId, temiz, true); } catch (h) { console.warn(`MariaDB kaydet (${koleksiyonAdi}):`, h); return false; }
   }
   try {
     await setDoc(doc(firebaseVeritabani, koleksiyonAdi, belgeId), temiz, { merge: true });
@@ -31,7 +31,7 @@ export async function belgeKaydet(koleksiyonAdi: string, belgeId: string, veri: 
 export async function belgeSil(koleksiyonAdi: string, belgeId: string): Promise<boolean> {
   if (!yazmaYetkisiKontrol(koleksiyonAdi)) return false;
   if (!firestoreKoleksiyonuMu(koleksiyonAdi)) {
-    try { return await mariaDbBelgeSil(koleksiyonAdi, belgeId); } catch { return false; }
+    try { return await mariaDbBelgeSil(koleksiyonAdi, belgeId); } catch (h) { console.warn(`MariaDB sil (${koleksiyonAdi}):`, h); return false; }
   }
   try {
     await deleteDoc(doc(firebaseVeritabani, koleksiyonAdi, belgeId));
@@ -46,7 +46,7 @@ export async function belgeEkle(koleksiyonAdi: string, veri: any): Promise<strin
   if (!yazmaYetkisiKontrol(koleksiyonAdi, veri?.sube_id)) return null;
   const temiz = tanimsizAlanlariTemizle(veri);
   if (!firestoreKoleksiyonuMu(koleksiyonAdi)) {
-    try { return await mariaDbBelgeEkle(koleksiyonAdi, temiz); } catch { return null; }
+    try { return await mariaDbBelgeEkle(koleksiyonAdi, temiz); } catch (h) { console.warn(`MariaDB ekle (${koleksiyonAdi}):`, h); return null; }
   }
   try {
     return (await addDoc(collection(firebaseVeritabani, koleksiyonAdi), temiz)).id;

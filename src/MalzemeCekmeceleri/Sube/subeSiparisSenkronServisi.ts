@@ -1,4 +1,4 @@
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { canliFirebaseAktifMi, firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
@@ -26,8 +26,6 @@ export async function anaSiparisDurumunuSenkronizeEt(
   if (!yetkiliYazmaIzniniDogrula().yetkili || !canliFirebaseAktifMi() || !siparisId) return false;
   try {
     const anaSiparisRef = doc(firebaseVeritabani, 'siparisler', siparisId);
-    const anaSnap = await getDoc(anaSiparisRef);
-    if (!anaSnap.exists()) return false;
     const { asama, durumAciklamasi } = durumMetinleriniBelirle(yeniDurum);
     const simdikiZaman = new Date().toISOString();
     const guncelleme: Record<string, any> = {
@@ -38,7 +36,9 @@ export async function anaSiparisDurumunuSenkronizeEt(
     await updateDoc(anaSiparisRef, guncelleme);
     return true;
   } catch (hata) {
-    console.warn('Ana sipariş koleksiyonu senkronizasyon uyarısı:', hata);
+    if ((hata as { code?: string })?.code !== 'not-found') {
+      console.warn('Ana sipariş koleksiyonu senkronizasyon uyarısı:', hata);
+    }
     return false;
   }
 }

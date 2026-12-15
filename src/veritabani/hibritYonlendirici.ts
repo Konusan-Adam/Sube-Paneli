@@ -1,18 +1,8 @@
-export const FIRESTORE_CANLI_KOLEKSIYONLAR = new Set<string>([
-  'siparisler',
-  'sube_siparisleri',
-  'kacirilan_siparisler',
-  'kurye_konumlari',
-  'ortak_sepetler',
-  'ortak_sepet_elemanlari',
-  'ortak_sepet_katilimcilari',
-  'sepet_elemanlari',
-  'patron_bildirimleri',
-  'canli_trafik',
-]);
+export const HIBRIT_MOD_AKTIF = false;
+export const FIRESTORE_CANLI_KOLEKSIYONLAR = new Set<string>();
 
-export function firestoreKoleksiyonuMu(koleksiyonAdi: string): boolean {
-  return FIRESTORE_CANLI_KOLEKSIYONLAR.has(String(koleksiyonAdi || '').trim());
+export function firestoreKoleksiyonuMu(_koleksiyonAdi: string): boolean {
+  return false;
 }
 
 type DegisimDinleyicisi = () => void;

@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { yetkiliSubeKullanicisiMi } from '@/src/MalzemeCekmeceleri/Kullanici/kullaniciGirisServisi';
 import { aktifYetkiliOturumuAyarla, aktifYetkiliOturumuTemizle } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
-import { auth } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeyiCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { androidOturumBildir, androidOturumKapatBildir, androidZilAyariniSenkronizeEt } from '@/src/MalzemeCekmeceleri/Mobil/AndroidKopruServisi';
 import { OTURUM_ANAHTARI, oturumKaydet } from './oturumDepolamaYardimcisi';
@@ -24,22 +23,17 @@ export function useOturumGuvenlikIzleyici(
   }, [rolYetkiliMi, onYetkisizMesaj]);
 
   useEffect(() => {
-    let iptal = false;
     if (rolYetkiliMi && aktifKullanici) {
       aktifYetkiliOturumuAyarla(aktifKullanici, aktifSubeId);
       oturumKaydet(aktifKullanici);
-      if (!aktifSubeId) return () => { iptal = true; };
-      void (async () => {
-        let belirtec = '';
-        try { if (auth.currentUser) belirtec = await auth.currentUser.getIdToken(); } catch {}
-        if (!iptal) { androidOturumBildir(aktifKullanici, belirtec, aktifSubeId); androidZilAyariniSenkronizeEt(); }
-      })();
+      if (!aktifSubeId) return;
+      androidOturumBildir(aktifKullanici, '', aktifSubeId);
+      androidZilAyariniSenkronizeEt();
     } else {
       aktifYetkiliOturumuTemizle();
       try { localStorage.removeItem(OTURUM_ANAHTARI); } catch {}
       androidOturumKapatBildir();
     }
-    return () => { iptal = true; };
   }, [rolYetkiliMi, aktifKullanici, aktifSubeId]);
 
   const belgeId = String(aktifKullanici?.id || aktifKullanici?.kimlik || '').trim();

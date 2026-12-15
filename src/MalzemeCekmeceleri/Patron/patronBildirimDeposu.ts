@@ -1,4 +1,3 @@
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeKaydet, belgeSil } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { masaustuBildirimGonder } from './masaustuBildirimServisi';
 import { BildirimEklemeSecenekleri, PatronBildirimTuru, PatronBildirimi } from './patronBildirimTipleri';
@@ -25,7 +24,7 @@ export const patronBildirimiEkle = (
   try {
     const mevcut = [yeni, ...patronBildirimleriniGetir()].slice(0, 100);
     localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(mevcut));
-    if (canliFirebaseAktifMi()) belgeKaydet('patron_bildirimleri', yeni.id, yeni).catch(() => {});
+    belgeKaydet('patron_bildirimleri', yeni.id, yeni).catch(() => {});
     if (!secenekler?.sessizMi) { patronZilSesiCal(); masaustuBildirimGonder(baslik, detay); }
     olayTetikle(yeni);
   } catch (e) { console.error('Patron bildirimi kaydedilemedi:', e); }
@@ -37,7 +36,7 @@ export const patronBildirimleriniOkunduIsaretle = (): void => {
     const mevcut = patronBildirimleriniGetir();
     const okunmamislar = mevcut.filter((b) => !b.okundu_mu);
     localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(mevcut.map((b) => ({ ...b, okundu_mu: true }))));
-    if (canliFirebaseAktifMi() && okunmamislar.length > 0) {
+    if (okunmamislar.length > 0) {
       void (async () => { for (const b of okunmamislar) await belgeKaydet('patron_bildirimleri', b.id, { okundu_mu: true }).catch((h) => console.warn('Bildirim okundu hatası:', h)); })();
     }
     olayTetikle(null);
@@ -47,7 +46,7 @@ export const patronBildirimleriniOkunduIsaretle = (): void => {
 export const patronBildirimiSil = (id: string): void => {
   try {
     localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(patronBildirimleriniGetir().filter((b) => b.id !== id)));
-    if (canliFirebaseAktifMi()) belgeSil('patron_bildirimleri', id).catch((h) => console.warn('Bildirim silme hatası:', h));
+    belgeSil('patron_bildirimleri', id).catch((h) => console.warn('Bildirim silme hatası:', h));
     olayTetikle(null);
   } catch (e) { console.warn('Bildirim silinemedi:', e); }
 };

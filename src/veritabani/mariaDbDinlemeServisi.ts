@@ -1,9 +1,9 @@
 import { koleksiyonDegisimDinle } from './hibritYonlendirici';
 import { mariaDbBelgeGetir, mariaDbKoleksiyonGetir, mariaDbSorgula } from './mariaDbApiIstemcisi';
 
-const VARSAYILAN_ARALIK_MS = 25000;
+const VARSAYILAN_ARALIK_MS = 3000;
 
-function akilliPollingBaslat(koleksiyonAdi: string, yukle: () => Promise<void>, aralikMs = VARSAYILAN_ARALIK_MS): () => void {
+export function akilliPollingBaslat(koleksiyonAdi: string, yukle: () => Promise<void>, aralikMs = VARSAYILAN_ARALIK_MS): () => void {
   let kapali = false;
   let calisiyor = false;
   const tetikle = () => {

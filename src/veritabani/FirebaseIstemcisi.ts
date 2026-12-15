@@ -1,14 +1,14 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+export interface YerelOturumKullanicisi {
+  uid?: string | null;
+  email?: string | null;
+  emailVerified?: boolean | null;
+  isAnonymous?: boolean | null;
+  tenantId?: string | null;
+  providerData?: { providerId?: string | null; email?: string | null }[];
+}
 
-const firebaseUygulamasi = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+export const db = null;
+export const firebaseVeritabani = null;
+export const auth: { currentUser: YerelOturumKullanicisi | null } | null = null;
 
-export const db = getFirestore(firebaseUygulamasi, firebaseConfig.firestoreDatabaseId);
-export const firebaseVeritabani = db;
-export const auth = getAuth(firebaseUygulamasi);
-
-export const canliFirebaseAktifMi = (): boolean => {
-  return Boolean(firebaseConfig.projectId && firebaseConfig.apiKey);
-};
+export const canliFirebaseAktifMi = (): boolean => false;

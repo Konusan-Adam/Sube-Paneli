@@ -64,15 +64,14 @@ public class DinleyiciServisi extends Service {
     private static final int SERVIS_BILDIRIM_ID = 2001;
     private static final int ALARM_BILDIRIM_ID = 2002;
 
-    private static final String FIRESTORE_SORGU_URL =
-            "https://firestore.googleapis.com/v1/projects/tfy-smart-fishing-511521/databases/"
-                    + "ai-studio-afyonevlezzetler-373e291d-b34e-4126-ac5e-613533550d71/documents:runQuery";
+    private static final String MARIADB_SORGU_URL =
+            "https://api.afyonevlezzetleri.com.tr/api.php?islem=sorgula";
+    private static final String PHP_API_ANAHTARI = "5v2rJMA9-afyonevlezzetleri-5v2rJMA9";
 
     private ScheduledExecutorService zamanlayici;
     private final Map<String, String> bilinenSiparisDurumlari = new HashMap<>();
     private boolean ilkTaramaTamam = false;
     private String aktifDinlenenSubeId = "";
-    private boolean durumFiltresiDestekleniyor = true;
 
     private MediaPlayer zilCalar;
     private Vibrator titresimMotoru;
@@ -220,9 +219,9 @@ public class DinleyiciServisi extends Service {
         zamanlayici.scheduleWithFixedDelay(new Runnable() {
             @Override
             public void run() {
-                firestoreSiparisleriniTara();
+                mariaDbSiparisleriniTara();
             }
-        }, 5, 75, TimeUnit.SECONDS);
+        }, 5, 10, TimeUnit.SECONDS);
     }
 
     private void zamanlayiciyiDurdur() {
@@ -232,12 +231,10 @@ public class DinleyiciServisi extends Service {
         }
     }
 
-    private void firestoreSiparisleriniTara() {
+    private void mariaDbSiparisleriniTara() {
         SharedPreferences tercihler = getSharedPreferences(TERCIH_ADI, MODE_PRIVATE);
         boolean onPlanda = tercihler.getBoolean(ANAHTAR_UYGULAMA_ON_PLANDA, false);
         if (onPlanda) {
-            // Uygulama ön plandayken web katmanı (onSnapshot) zaten canlı dinliyor,
-            // arka plan servisi gereksiz REST sorguları ile Firestore kotasını tüketmesin.
             return;
         }
 
@@ -245,59 +242,23 @@ public class DinleyiciServisi extends Service {
         if (subeId.isEmpty()) {
             return;
         }
-        String firebaseBelirtec = tercihler.getString(ANAHTAR_FIREBASE_BELIRTEC, "").trim();
 
         HttpURLConnection baglanti = null;
         try {
             JSONObject sorguGovdesi = new JSONObject();
-            JSONObject yapilandirilmis = new JSONObject();
-            JSONArray kaynakDizi = new JSONArray();
-            kaynakDizi.put(new JSONObject().put("collectionId", "sube_siparisleri"));
-            yapilandirilmis.put("from", kaynakDizi);
+            sorguGovdesi.put("koleksiyon", "sube_siparisleri");
+            sorguGovdesi.put("alan", "sube_id");
+            sorguGovdesi.put("deger", subeId);
+            sorguGovdesi.put("maks", 50);
 
-            JSONObject subeFiltre = new JSONObject();
-            subeFiltre.put("field", new JSONObject().put("fieldPath", "sube_id"));
-            subeFiltre.put("op", "EQUAL");
-            subeFiltre.put("value", new JSONObject().put("stringValue", subeId));
-
-            if (durumFiltresiDestekleniyor) {
-                JSONArray haricDegerler = new JSONArray();
-                haricDegerler.put(new JSONObject().put("stringValue", "teslim_edildi"));
-                haricDegerler.put(new JSONObject().put("stringValue", "iptal"));
-
-                JSONObject durumFiltre = new JSONObject();
-                durumFiltre.put("field", new JSONObject().put("fieldPath", "durum"));
-                durumFiltre.put("op", "NOT_IN");
-                durumFiltre.put("value", new JSONObject().put("arrayValue", new JSONObject().put("values", haricDegerler)));
-
-                JSONArray filtreler = new JSONArray();
-                filtreler.put(new JSONObject().put("fieldFilter", subeFiltre));
-                filtreler.put(new JSONObject().put("fieldFilter", durumFiltre));
-
-                JSONObject birlesikFiltre = new JSONObject();
-                birlesikFiltre.put("op", "AND");
-                birlesikFiltre.put("filters", filtreler);
-
-                yapilandirilmis.put("where", new JSONObject().put("compositeFilter", birlesikFiltre));
-                yapilandirilmis.put("limit", 25);
-            } else {
-                JSONObject filtre = new JSONObject();
-                filtre.put("fieldFilter", subeFiltre);
-                yapilandirilmis.put("where", filtre);
-                yapilandirilmis.put("limit", 15);
-            }
-            sorguGovdesi.put("structuredQuery", yapilandirilmis);
-
-            URL adres = new URL(FIRESTORE_SORGU_URL);
+            URL adres = new URL(MARIADB_SORGU_URL);
             baglanti = (HttpURLConnection) adres.openConnection();
             baglanti.setRequestMethod("POST");
             baglanti.setConnectTimeout(7000);
             baglanti.setReadTimeout(7000);
             baglanti.setDoOutput(true);
             baglanti.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            if (!firebaseBelirtec.isEmpty()) {
-                baglanti.setRequestProperty("Authorization", "Bearer " + firebaseBelirtec);
-            }
+            baglanti.setRequestProperty("X-Api-Key", PHP_API_ANAHTARI);
 
             byte[] gonderilenBaytlar = sorguGovdesi.toString().getBytes(StandardCharsets.UTF_8);
             try (OutputStream cikis = baglanti.getOutputStream()) {
@@ -305,13 +266,6 @@ public class DinleyiciServisi extends Service {
             }
 
             int durumKodu = baglanti.getResponseCode();
-            if (durumKodu == 400 && durumFiltresiDestekleniyor) {
-                durumFiltresiDestekleniyor = false;
-                baglanti.disconnect();
-                baglanti = null;
-                firestoreSiparisleriniTara();
-                return;
-            }
             if (durumKodu < 200 || durumKodu >= 300) {
                 return;
             }
@@ -325,35 +279,41 @@ public class DinleyiciServisi extends Service {
                 }
             }
 
-            JSONArray sonuclar = new JSONArray(yanitTamponu.toString());
+            JSONObject yanitJson = new JSONObject(yanitTamponu.toString());
+            if (!"basarili".equals(yanitJson.optString("durum", ""))) {
+                return;
+            }
+            JSONArray veriler = yanitJson.optJSONArray("veriler");
+            if (veriler == null) {
+                return;
+            }
+
             Map<String, String> guncelHarita = new HashMap<>();
             String kritikBaslik = null;
             String kritikDetay = null;
 
-            for (int i = 0; i < sonuclar.length(); i++) {
-                JSONObject oge = sonuclar.optJSONObject(i);
-                if (oge == null || !oge.has("document")) {
+            for (int i = 0; i < veriler.length(); i++) {
+                JSONObject kayit = veriler.optJSONObject(i);
+                if (kayit == null) {
                     continue;
                 }
-                JSONObject belge = oge.optJSONObject("document");
-                if (belge == null) {
-                    continue;
+                String belgeId = kayit.optString("id", "").trim();
+                if (belgeId.isEmpty()) {
+                    belgeId = kayit.optString("kimlik", "").trim();
                 }
-                String belgeAdi = belge.optString("name", "");
-                JSONObject alanlar = belge.optJSONObject("fields");
-                if (belgeAdi.isEmpty() || alanlar == null) {
+                if (belgeId.isEmpty()) {
                     continue;
                 }
 
-                String durum = metinAlaniOku(alanlar, "durum", "hazirlaniyor");
-                String siparisKodu = metinAlaniOku(alanlar, "siparis_kodu", "Yeni");
-                String musteriAdi = metinAlaniOku(alanlar, "musteri_adi", "Müşteri");
-                String tutarMetni = tutarAlaniOku(alanlar, "toplam_tutar");
+                String durum = alanMetniOku(kayit, "durum", "hazirlaniyor");
+                String siparisKodu = alanMetniOku(kayit, "siparis_kodu", "Yeni");
+                String musteriAdi = alanMetniOku(kayit, "musteri_adi", "Müşteri");
+                String tutarMetni = alanTutariOku(kayit, "toplam_tutar");
 
-                guncelHarita.put(belgeAdi, durum);
+                guncelHarita.put(belgeId, durum);
 
                 if (ilkTaramaTamam) {
-                    String oncekiDurum = bilinenSiparisDurumlari.get(belgeAdi);
+                    String oncekiDurum = bilinenSiparisDurumlari.get(belgeId);
                     if (oncekiDurum == null) {
                         if (!"teslim_edildi".equals(durum) && !"iptal".equals(durum)) {
                             kritikBaslik = "Yeni Şube Siparişi! (#" + siparisKodu + ")";
@@ -398,27 +358,23 @@ public class DinleyiciServisi extends Service {
         }
     }
 
-    private String metinAlaniOku(JSONObject alanlar, String anahtar, String varsayilan) {
-        JSONObject alanObjesi = alanlar.optJSONObject(anahtar);
-        if (alanObjesi == null) {
+    private String alanMetniOku(JSONObject kayit, String anahtar, String varsayilan) {
+        if (!kayit.has(anahtar) || kayit.isNull(anahtar)) {
             return varsayilan;
         }
-        String deger = alanObjesi.optString("stringValue", "");
+        String deger = kayit.optString(anahtar, "").trim();
         return deger.isEmpty() ? varsayilan : deger;
     }
 
-    private String tutarAlaniOku(JSONObject alanlar, String anahtar) {
-        JSONObject alanObjesi = alanlar.optJSONObject(anahtar);
-        if (alanObjesi == null) {
+    private String alanTutariOku(JSONObject kayit, String anahtar) {
+        if (!kayit.has(anahtar) || kayit.isNull(anahtar)) {
             return "";
         }
-        if (alanObjesi.has("doubleValue")) {
-            return String.format(java.util.Locale.US, "%.2f", alanObjesi.optDouble("doubleValue", 0.0));
+        double sayi = kayit.optDouble(anahtar, Double.NaN);
+        if (!Double.isNaN(sayi)) {
+            return String.format(java.util.Locale.US, "%.2f", sayi);
         }
-        if (alanObjesi.has("integerValue")) {
-            return alanObjesi.optString("integerValue", "");
-        }
-        return "";
+        return kayit.optString(anahtar, "").trim();
     }
 
     private synchronized void alarmCalVeBildir(

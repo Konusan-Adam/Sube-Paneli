@@ -1,7 +1,6 @@
-import { doc, updateDoc } from 'firebase/firestore';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
-import { canliFirebaseAktifMi, firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
+import { mariaDbBelgeGetir, mariaDbBelgeKaydet } from '@/src/veritabani/mariaDbApiIstemcisi';
 
 function durumMetinleriniBelirle(yeniDurum: SubeSiparisi['durum']): { asama: string; durumAciklamasi: string } {
   switch (yeniDurum) {
@@ -23,22 +22,20 @@ export async function anaSiparisDurumunuSenkronizeEt(
   siparisId: string,
   yeniDurum: SubeSiparisi['durum']
 ): Promise<boolean> {
-  if (!yetkiliYazmaIzniniDogrula().yetkili || !canliFirebaseAktifMi() || !siparisId) return false;
+  if (!yetkiliYazmaIzniniDogrula().yetkili || !siparisId) return false;
   try {
-    const anaSiparisRef = doc(firebaseVeritabani, 'siparisler', siparisId);
+    const mevcut = await mariaDbBelgeGetir<Record<string, unknown>>('siparisler', siparisId);
+    if (!mevcut) return false;
     const { asama, durumAciklamasi } = durumMetinleriniBelirle(yeniDurum);
     const simdikiZaman = new Date().toISOString();
-    const guncelleme: Record<string, any> = {
+    const guncelleme: Record<string, unknown> = {
       durum: yeniDurum, asama, durum_aciklamasi: durumAciklamasi, guncellenme_tarihi: simdikiZaman,
     };
     if (yeniDurum === 'teslim_edildi') guncelleme.teslim_tarihi = simdikiZaman;
     else if (yeniDurum === 'iptal') guncelleme.iptal_tarihi = simdikiZaman;
-    await updateDoc(anaSiparisRef, guncelleme);
-    return true;
+    return await mariaDbBelgeKaydet('siparisler', siparisId, guncelleme, true);
   } catch (hata) {
-    if ((hata as { code?: string })?.code !== 'not-found') {
-      console.warn('Ana sipariş koleksiyonu senkronizasyon uyarısı:', hata);
-    }
+    console.warn('MariaDB ana sipariş senkronizasyon uyarısı:', hata);
     return false;
   }
 }

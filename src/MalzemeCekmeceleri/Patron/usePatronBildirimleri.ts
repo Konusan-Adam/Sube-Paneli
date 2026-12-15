@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { masaustuBildirimGonder } from './masaustuBildirimServisi';
 import { YEREL_PATRON_BILDIRIMLERI_KEY, patronBildirimiSil, patronBildirimleriniGetir, patronBildirimleriniOkunduIsaretle } from './patronBildirimDeposu';
@@ -13,7 +12,6 @@ export function usePatronBildirimleri() {
 
   useEffect(() => {
     let aktif = true;
-    let durdur = () => {};
     const depoyuGuncelle = (liste: PatronBildirimi[]) => {
       liste.sort((a, b) => (b.id > a.id ? 1 : -1));
       liste.forEach((b) => bilinenIdlerRef.current.add(b.id));
@@ -21,17 +19,15 @@ export function usePatronBildirimleri() {
       try { localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(liste)); } catch {}
     };
 
-    if (canliFirebaseAktifMi()) {
-      durdur = koleksiyonuCanliDinle<PatronBildirimi>('patron_bildirimleri', (liste) => {
-        if (!aktif || !Array.isArray(liste)) return;
-        if (ilkYuklemeBittiRef.current) {
-          const yeni = liste.filter((b) => !bilinenIdlerRef.current.has(b.id) && !b.okundu_mu);
-          if (yeni.length > 0) { patronZilSesiCal(); masaustuBildirimGonder(yeni[0].baslik, yeni[0].detay); }
-        }
-        depoyuGuncelle(liste);
-        ilkYuklemeBittiRef.current = true;
-      });
-    } else ilkYuklemeBittiRef.current = true;
+    const durdur = koleksiyonuCanliDinle<PatronBildirimi>('patron_bildirimleri', (liste) => {
+      if (!aktif || !Array.isArray(liste)) return;
+      if (ilkYuklemeBittiRef.current) {
+        const yeni = liste.filter((b) => !bilinenIdlerRef.current.has(b.id) && !b.okundu_mu);
+        if (yeni.length > 0) { patronZilSesiCal(); masaustuBildirimGonder(yeni[0].baslik, yeni[0].detay); }
+      }
+      depoyuGuncelle(liste);
+      ilkYuklemeBittiRef.current = true;
+    });
 
     const yerelGuncelle = () => setBildirimler(patronBildirimleriniGetir());
     window.addEventListener('afyon_patron_yeni_bildirim', yerelGuncelle);

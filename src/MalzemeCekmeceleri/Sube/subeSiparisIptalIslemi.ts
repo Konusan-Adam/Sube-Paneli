@@ -1,6 +1,6 @@
 import { SubeSiparisi, SubeUrunu } from '@/src/veritabani/SubeTipleri';
-import { belgeGetir, belgeKaydet, subeKoleksiyonuGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { AlanHatasi } from '@/src/veritabani/firebaseHataMesaji';
+import { belgeGetir, belgeKaydet, subeKoleksiyonuGetir } from '@/src/veritabani/phpApiKoleksiyonServisi';
+import { AlanHatasi } from '@/src/veritabani/veritabaniHataMesaji';
 
 export interface IadeStokKalemi {
   urunId: string;

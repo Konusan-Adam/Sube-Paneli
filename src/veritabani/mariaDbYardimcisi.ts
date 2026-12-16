@@ -1,4 +1,4 @@
-import { tanimsizAlanlariTemizle } from './firestoreYardimcisi';
+import { tanimsizAlanlariTemizle } from './veriTemizleyici';
 
 export const MARIADB_API_URL = 'https://api.afyonevlezzetleri.com.tr/api.php';
 
@@ -19,12 +19,10 @@ export type MariaDbSorguGovde =
 export const VARSAYILAN_PHP_API_KEY = '5v2rJMA9-afyonevlezzetleri-5v2rJMA9';
 
 export function phpApiKeyAl(): string {
-  if (typeof import.meta !== 'undefined' && import.meta.env) {
-    const env = import.meta.env as Record<string, unknown>;
-    const anahtar = env.PHP_API_GIZLI_ANAHTARI || env.VITE_PHP_API_GIZLI_ANAHTARI;
-    if (anahtar) return String(anahtar).trim();
-  }
-  return VARSAYILAN_PHP_API_KEY;
+  const anahtar =
+    import.meta.env?.VITE_PHP_API_GIZLI_ANAHTARI ||
+    (import.meta.env as Record<string, unknown> | undefined)?.PHP_API_GIZLI_ANAHTARI;
+  return anahtar ? String(anahtar).trim() : VARSAYILAN_PHP_API_KEY;
 }
 
 export async function mariaDbGetIstek<T>(parametreler: Record<string, string | number>): Promise<MariaDbYanit<T>> {

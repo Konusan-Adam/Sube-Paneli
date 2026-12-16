@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
-import { subeKoleksiyonunuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { subeKoleksiyonunuCanliDinle } from '@/src/veritabani/phpApiKoleksiyonServisi';
 
 export function useSubeUrunleri(subeId?: string | null, aktifMi: boolean = true) {
   const [urunler, setUrunler] = useState<SubeUrunu[]>([]);

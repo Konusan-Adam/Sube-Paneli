@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
-import { subeKoleksiyonunuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { subeKoleksiyonunuCanliDinle } from '@/src/veritabani/phpApiKoleksiyonServisi';
 
 export function useSubeArsivSiparisleri(subeId: string): { arsiv: SubeSiparisi[]; arsivHatasi: string } {
   const [arsiv, setArsiv] = useState<SubeSiparisi[]>([]);

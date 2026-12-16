@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { GelAlSubesi } from '@/src/veritabani/VeriTipleri';
-import { koleksiyonuCanliDinle, belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonuCanliDinle, belgeKaydet } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 import { aktifSubeyiCoz, subeKaydiniNormallestir } from './subeCozumleyici';
 

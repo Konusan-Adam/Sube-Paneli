@@ -25,9 +25,9 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -64,14 +64,16 @@ public class DinleyiciServisi extends Service {
     private static final int SERVIS_BILDIRIM_ID = 2001;
     private static final int ALARM_BILDIRIM_ID = 2002;
 
-    private static final String MARIADB_SORGU_URL =
-            "https://api.afyonevlezzetleri.com.tr/api.php?islem=sorgula";
+    private static final String MARIADB_AKTIF_SIPARIS_URL =
+            "https://api.afyonevlezzetleri.com.tr/api.php?islem=aktif_siparisler_getir";
     private static final String PHP_API_ANAHTARI = "5v2rJMA9-afyonevlezzetleri-5v2rJMA9";
 
     private ScheduledExecutorService zamanlayici;
     private final Map<String, String> bilinenSiparisDurumlari = new HashMap<>();
     private boolean ilkTaramaTamam = false;
     private String aktifDinlenenSubeId = "";
+    private String sonSiparisZamani = "";
+    private int taramaSayaci = 0;
 
     private MediaPlayer zilCalar;
     private Vibrator titresimMotoru;
@@ -242,28 +244,32 @@ public class DinleyiciServisi extends Service {
         if (subeId.isEmpty()) {
             return;
         }
+        if (!subeId.equals(aktifDinlenenSubeId)) {
+            aktifDinlenenSubeId = subeId;
+            bilinenSiparisDurumlari.clear();
+            ilkTaramaTamam = false;
+            sonSiparisZamani = "";
+            taramaSayaci = 0;
+        }
 
         HttpURLConnection baglanti = null;
         try {
-            JSONObject sorguGovdesi = new JSONObject();
-            sorguGovdesi.put("koleksiyon", "sube_siparisleri");
-            sorguGovdesi.put("alan", "sube_id");
-            sorguGovdesi.put("deger", subeId);
-            sorguGovdesi.put("maks", 50);
+            boolean tamYenileme = sonSiparisZamani.isEmpty() || (taramaSayaci % 10 == 0);
+            taramaSayaci += 1;
 
-            URL adres = new URL(MARIADB_SORGU_URL);
+            StringBuilder urlMetni = new StringBuilder(MARIADB_AKTIF_SIPARIS_URL);
+            urlMetni.append("&koleksiyon=sube_siparisleri&rol=sube&maks=100&sube_id=")
+                    .append(URLEncoder.encode(subeId, "UTF-8"));
+            if (!tamYenileme && !sonSiparisZamani.isEmpty()) {
+                urlMetni.append("&son_zaman=").append(URLEncoder.encode(sonSiparisZamani, "UTF-8"));
+            }
+
+            URL adres = new URL(urlMetni.toString());
             baglanti = (HttpURLConnection) adres.openConnection();
-            baglanti.setRequestMethod("POST");
+            baglanti.setRequestMethod("GET");
             baglanti.setConnectTimeout(7000);
             baglanti.setReadTimeout(7000);
-            baglanti.setDoOutput(true);
-            baglanti.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             baglanti.setRequestProperty("X-Api-Key", PHP_API_ANAHTARI);
-
-            byte[] gonderilenBaytlar = sorguGovdesi.toString().getBytes(StandardCharsets.UTF_8);
-            try (OutputStream cikis = baglanti.getOutputStream()) {
-                cikis.write(gonderilenBaytlar);
-            }
 
             int durumKodu = baglanti.getResponseCode();
             if (durumKodu < 200 || durumKodu >= 300) {
@@ -283,12 +289,23 @@ public class DinleyiciServisi extends Service {
             if (!"basarili".equals(yanitJson.optString("durum", ""))) {
                 return;
             }
+            String yeniSonZaman = yanitJson.optString("son_zaman", yanitJson.optString("sunucu_zamani", "")).trim();
+            if (!yeniSonZaman.isEmpty()) {
+                sonSiparisZamani = yeniSonZaman;
+            }
+            boolean degismedi = yanitJson.optBoolean("degismedi", false);
+            if (degismedi && !tamYenileme) {
+                return;
+            }
             JSONArray veriler = yanitJson.optJSONArray("veriler");
             if (veriler == null) {
                 return;
             }
 
-            Map<String, String> guncelHarita = new HashMap<>();
+            boolean tamListe = tamYenileme || yanitJson.optBoolean("tam_liste", false);
+            Map<String, String> guncelHarita = tamListe
+                    ? new HashMap<String, String>()
+                    : new HashMap<>(bilinenSiparisDurumlari);
             String kritikBaslik = null;
             String kritikDetay = null;
 
@@ -335,11 +352,11 @@ public class DinleyiciServisi extends Service {
             }
 
             if (kritikBaslik != null) {
-                boolean onPlanda = tercihler.getBoolean(ANAHTAR_UYGULAMA_ON_PLANDA, false);
+                boolean onPlandaDurumu = tercihler.getBoolean(ANAHTAR_UYGULAMA_ON_PLANDA, false);
                 PowerManager gucYoneticisi = (PowerManager) getSystemService(Context.POWER_SERVICE);
                 boolean ekranAcik = gucYoneticisi != null && gucYoneticisi.isInteractive();
 
-                if (!(onPlanda && ekranAcik)) {
+                if (!(onPlandaDurumu && ekranAcik)) {
                     final String baslikKopya = kritikBaslik;
                     final String detayKopya = kritikDetay;
                     anaIsParcacigi.post(new Runnable() {

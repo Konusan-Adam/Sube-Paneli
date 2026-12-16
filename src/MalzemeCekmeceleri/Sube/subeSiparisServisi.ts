@@ -1,6 +1,7 @@
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
-import { belgeGetir, belgeKaydet, mariaDbSubeStokIslem } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { AlanHatasi, firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
+import { belgeGetir, belgeKaydet, mariaDbSubeStokIslem } from '@/src/veritabani/phpApiKoleksiyonServisi';
+import { phpApiSiparisOlusturAtomik } from '@/src/veritabani/phpApiSiparisVeFcmServisi';
+import { AlanHatasi, veritabaniHatasiniTurkcelestir } from '@/src/veritabani/veritabaniHataMesaji';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 import { anaSiparisDurumunuSenkronizeEt } from './subeSiparisSenkronServisi';
 import { atomikSubeSiparisiIptalEt, subeStokKimlikHaritasiniHazirla } from './subeSiparisIptalIslemi';
@@ -11,7 +12,7 @@ export { anaSiparisDurumunuSenkronizeEt };
 
 export async function subeSiparisiOlustur(s: SubeSiparisi): Promise<boolean> {
   if (!s.sube_id || !yetkiliYazmaIzniniDogrula(s.sube_id).yetkili) return false;
-  return belgeKaydet('sube_siparisleri', s.id, s);
+  return phpApiSiparisOlusturAtomik(s as unknown as Record<string, unknown>);
 }
 
 export async function subeSiparisleriGetir(subeId: string): Promise<SubeSiparisi[]> {
@@ -47,6 +48,6 @@ export async function subeSiparisiIptalEtVeStokIadeEt(id: string, subeId: string
     await anaSiparisDurumunuSenkronizeEt(id, 'iptal');
     return { basarili: true };
   } catch (hata) {
-    return { basarili: false, hata: firebaseHatasiniTurkcelestir(hata, 'Sipariş iptal edilirken hata oluştu.') };
+    return { basarili: false, hata: veritabaniHatasiniTurkcelestir(hata, 'Sipariş iptal edilirken hata oluştu.') };
   }
 }

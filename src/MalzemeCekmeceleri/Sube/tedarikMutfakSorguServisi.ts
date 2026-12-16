@@ -1,6 +1,6 @@
 import { MutfakTipi, YemekTipi } from '@/src/veritabani/VeriTipleri';
 import { mariaDbKoleksiyonGetir, mariaDbSorgula } from '@/src/veritabani/mariaDbApiIstemcisi';
-import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
+import { veritabaniHatasiniTurkcelestir } from '@/src/veritabani/veritabaniHataMesaji';
 
 let mutfakOnbellegi: { mutfaklar: MutfakTipi[]; sonKayitMs: number } | null = null;
 const ONBELLEK_SURESI_MS = 3 * 60 * 1000;
@@ -19,7 +19,7 @@ export async function onayliMutfaklariGetir(): Promise<{ mutfaklar: MutfakTipi[]
     mutfakOnbellegi = { mutfaklar: liste, sonKayitMs: simdi };
     return { mutfaklar: liste };
   } catch (err) {
-    return { mutfaklar: [], hata: firebaseHatasiniTurkcelestir(err, 'Mutfak listesi yüklenemedi.') };
+    return { mutfaklar: [], hata: veritabaniHatasiniTurkcelestir(err, 'Mutfak listesi yüklenemedi.') };
   }
 }
 
@@ -38,6 +38,6 @@ export async function mutfakYemekleriniGetir(mutfakId: string): Promise<{ yemekl
       .sort((a, b) => (a.baslik || '').localeCompare(b.baslik || '', 'tr'));
     return { yemekler: liste };
   } catch (err) {
-    return { yemekler: [], hata: firebaseHatasiniTurkcelestir(err, 'Seçilen mutfağın yemekleri yüklenemedi.') };
+    return { yemekler: [], hata: veritabaniHatasiniTurkcelestir(err, 'Seçilen mutfağın yemekleri yüklenemedi.') };
   }
 }

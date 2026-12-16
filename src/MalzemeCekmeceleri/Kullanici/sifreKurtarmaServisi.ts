@@ -1,4 +1,4 @@
-import { belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeKaydet } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { basarisizGirisDenemesiKaydet, girisDenemeSayaciniSifirla, girisKilitDurumunuAl } from '@/src/MalzemeCekmeceleri/Dogrulama/girisGuvenligi';
 import { subeMuduruRoluGecerliMi, yetkiliSubeKullanicisiMi } from './yetkiSabitleri';

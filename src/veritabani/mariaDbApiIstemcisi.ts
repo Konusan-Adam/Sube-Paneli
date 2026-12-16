@@ -1,4 +1,4 @@
-import { koleksiyonDegisimiBildir } from './hibritYonlendirici';
+import { koleksiyonDegisimiBildir } from './veriOlayDagiticisi';
 import { MariaDbSorguGovde, MariaDbYanit, mariaDbGetIstek, mariaDbKaydiNormallestir, mariaDbPostIstek } from './mariaDbYardimcisi';
 
 export async function mariaDbSaglikKontrol(): Promise<boolean> {

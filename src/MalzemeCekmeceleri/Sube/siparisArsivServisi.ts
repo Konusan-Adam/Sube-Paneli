@@ -1,5 +1,5 @@
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
-import { belgeGetir, mariaDbBelgeKaydetDetayli } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeGetir, mariaDbBelgeKaydetDetayli } from '@/src/veritabani/phpApiKoleksiyonServisi';
 
 export async function tamamlananSiparisiMariaDbArsivle(
   siparisId: string,

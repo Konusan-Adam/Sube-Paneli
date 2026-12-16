@@ -1,5 +1,5 @@
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
-import { belgeKaydet, subeKoleksiyonuGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeKaydet, subeKoleksiyonuGetir } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { YemekTipi } from '@/src/veritabani/VeriTipleri';
 
 export interface SubeStokYazmaParam {

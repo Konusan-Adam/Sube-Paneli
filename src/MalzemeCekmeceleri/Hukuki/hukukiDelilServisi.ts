@@ -1,4 +1,4 @@
-import { mariaDbBelgeKaydetDetayli } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { mariaDbBelgeKaydetDetayli } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { DamgaDurumu, HukukiDelilGirdisi, HukukiOnayKaydi } from './hukukiDelilTipleri';
 import { aktifSubeMuduruOku, cihazBilgisiAl, sozlesmeMetniOlustur, yerelSha256Hex } from './hukukiDelilYardimcisi';
 import { sunucuZamanDamgasiAl } from './zamanDamgasiIstemcisi';

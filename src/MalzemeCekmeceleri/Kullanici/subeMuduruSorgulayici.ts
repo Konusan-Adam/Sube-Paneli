@@ -1,5 +1,5 @@
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
-import { belgeGetir, mariaDbSorgula } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeGetir, mariaDbSorgula } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { telefonuStandartlastir } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { YETKILI_SUBE_ROLLERI } from './yetkiSabitleri';
 import { telefonStandartCekirdek } from './telefonYardimcisi';

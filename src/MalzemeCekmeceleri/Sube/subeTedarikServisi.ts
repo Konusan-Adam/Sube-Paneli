@@ -1,6 +1,6 @@
 import { TedarikciHakedis, SubeUrunu, SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { YemekTipi } from '@/src/veritabani/VeriTipleri';
-import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
+import { veritabaniHatasiniTurkcelestir } from '@/src/veritabani/veritabaniHataMesaji';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 import { onayliMutfaklariGetir, mutfakYemekleriniGetir } from './tedarikMutfakSorguServisi';
 import { subeStokBelgesiYazVeyaArtir } from './tedarikStokYazmaServisi';
@@ -32,7 +32,7 @@ export async function subeTedarikTeslimatiOnaylaVeKaydet(girdi: TedarikTeslimatG
   try {
     hedefUrunId = await subeStokBelgesiYazVeyaArtir({ subeId, tedarikciId, tedarikciAdi, yemek: girdi.yemek, urunAdi, urunAciklama: (girdi.yemek?.aciklama || '').trim(), urunKategori: (girdi.yemek?.kategori || girdi.ozelUrunKategorisi || 'Ev Yemekleri').trim(), urunGorselUrl: (girdi.yemek?.gorsel_url || '').trim(), teslimAdedi, birimAlisFiyati, satisFiyati, mevcutSubeUrunleri: girdi.mevcutSubeUrunleri });
   } catch (stokHata) {
-    return { basarili: false, stokEklendi: false, hata: firebaseHatasiniTurkcelestir(stokHata, 'Ürün şube stoğuna kaydedilemedi. Lütfen veritabanı yetkilerini kontrol edin.') };
+    return { basarili: false, stokEklendi: false, hata: veritabaniHatasiniTurkcelestir(stokHata, 'Ürün şube stoğuna kaydedilemedi. Lütfen veritabanı yetkilerini kontrol edin.') };
   }
 
   try {

@@ -1,10 +1,3 @@
-export const HIBRIT_MOD_AKTIF = false;
-export const FIRESTORE_CANLI_KOLEKSIYONLAR = new Set<string>();
-
-export function firestoreKoleksiyonuMu(_koleksiyonAdi: string): boolean {
-  return false;
-}
-
 type DegisimDinleyicisi = () => void;
 const dinleyiciHaritasi = new Map<string, Set<DegisimDinleyicisi>>();
 

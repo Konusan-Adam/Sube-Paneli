@@ -20,7 +20,7 @@ export function useSubeSiparisKontrol(subeId: string, disSiparisler?: SubeSipari
     const durdur = subeSiparisleriniCanliDinle(
       subeId,
       (liste) => { setYetkiHatasi(''); setYerelSiparisler(liste); },
-      () => setYetkiHatasi('Şube siparişleri için Firestore okuma yetkisi bulunamadı.')
+      () => setYetkiHatasi('Şube siparişleri için API okuma yetkisi bulunamadı.')
     );
     return () => durdur();
   }, [subeId, disSiparisler]);

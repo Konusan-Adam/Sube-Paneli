@@ -2,16 +2,14 @@ import { useEffect } from 'react';
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { yetkiliSubeKullanicisiMi } from '@/src/MalzemeCekmeceleri/Kullanici/kullaniciGirisServisi';
 import { aktifYetkiliOturumuAyarla, aktifYetkiliOturumuTemizle } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
-import { belgeyiCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeyiCanliDinle } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { androidOturumBildir, androidOturumKapatBildir, androidZilAyariniSenkronizeEt } from '@/src/MalzemeCekmeceleri/Mobil/AndroidKopruServisi';
+import { fcmBildirimleriniBaslat } from '@/src/bildirimler/fcmBildirimServisi';
 import { OTURUM_ANAHTARI, oturumKaydet } from './oturumDepolamaYardimcisi';
 
 export function useOturumGuvenlikIzleyici(
-  rolYetkiliMi: boolean,
-  aktifKullanici: Kullanici | null,
-  aktifSubeId: string,
-  cikisYap: () => void,
-  onYetkisizMesaj: (mesaj: string) => void
+  rolYetkiliMi: boolean, aktifKullanici: Kullanici | null, aktifSubeId: string,
+  cikisYap: () => void, onYetkisizMesaj: (mesaj: string) => void
 ) {
   useEffect(() => {
     if (typeof window === 'undefined' || rolYetkiliMi) return;
@@ -26,6 +24,7 @@ export function useOturumGuvenlikIzleyici(
     if (rolYetkiliMi && aktifKullanici) {
       aktifYetkiliOturumuAyarla(aktifKullanici, aktifSubeId);
       oturumKaydet(aktifKullanici);
+      void fcmBildirimleriniBaslat(aktifKullanici, aktifSubeId);
       if (!aktifSubeId) return;
       androidOturumBildir(aktifKullanici, '', aktifSubeId);
       androidZilAyariniSenkronizeEt();

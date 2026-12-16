@@ -6,7 +6,7 @@ import { useAltMenuGorunurluk } from '@/src/MalzemeCekmeceleri/Sube/useAltMenuGo
 import { canliVeArsivSiparisleriBirlestir, useSubeArsivSiparisleri } from '@/src/MalzemeCekmeceleri/Sube/useSubeArsivSiparisleri';
 import { useSubeSiparisSiren } from '@/src/MalzemeCekmeceleri/Sube/useSubeSiparisSiren';
 import { useSubeUrunleri } from '@/src/MalzemeCekmeceleri/Sube/useSubeUrunleri';
-import { koleksiyonDegisimiBildir } from '@/src/veritabani/hibritYonlendirici';
+import { koleksiyonDegisimiBildir } from '@/src/veritabani/veriOlayDagiticisi';
 import { PanelSekmesi } from '@/src/VitrinOdasi/SubePaneli/SubeMasaustuSekmeCubugu';
 
 export function useSubePaneliDurumu() {

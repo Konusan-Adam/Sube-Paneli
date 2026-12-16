@@ -1,6 +1,6 @@
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
-import { belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
+import { belgeKaydet } from '@/src/veritabani/phpApiKoleksiyonServisi';
+import { veritabaniHatasiniTurkcelestir } from '@/src/veritabani/veritabaniHataMesaji';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 
 export interface StokGuncellemeSonucu {
@@ -38,7 +38,7 @@ export async function subeUrunStokGuncelle(
     console.warn('Stok güncellenemedi:', err);
     return {
       basarili: false,
-      hataMesaji: firebaseHatasiniTurkcelestir(err, 'Stok güncellenemedi.'),
+      hataMesaji: veritabaniHatasiniTurkcelestir(err, 'Stok güncellenemedi.'),
     };
   }
 }

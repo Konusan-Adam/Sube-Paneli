@@ -1,13 +1,19 @@
-import { koleksiyonDegisimDinle } from './hibritYonlendirici';
+import { koleksiyonDegisimDinle } from './veriOlayDagiticisi';
 import { mariaDbBelgeGetir, mariaDbKoleksiyonGetir, mariaDbSorgula } from './mariaDbApiIstemcisi';
 
 const VARSAYILAN_ARALIK_MS = 3000;
 
-export function akilliPollingBaslat(koleksiyonAdi: string, yukle: () => Promise<void>, aralikMs = VARSAYILAN_ARALIK_MS): () => void {
+export function akilliPollingBaslat(
+  koleksiyonAdi: string,
+  yukle: () => Promise<void>,
+  aralikMs = VARSAYILAN_ARALIK_MS,
+  arkaPlandaDevamEt = false
+): () => void {
   let kapali = false;
   let calisiyor = false;
   const tetikle = () => {
-    if (kapali || calisiyor || (typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden'))) return;
+    const sekmeGizliMi = typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
+    if (kapali || calisiyor || (!arkaPlandaDevamEt && sekmeGizliMi)) return;
     calisiyor = true;
     void yukle().finally(() => { calisiyor = false; });
   };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonuCanliDinle } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { masaustuBildirimGonder } from './masaustuBildirimServisi';
 import { YEREL_PATRON_BILDIRIMLERI_KEY, patronBildirimiSil, patronBildirimleriniGetir, patronBildirimleriniOkunduIsaretle } from './patronBildirimDeposu';
 import { PatronBildirimi } from './patronBildirimTipleri';

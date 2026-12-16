@@ -1,5 +1,5 @@
 import { TedarikciHakedis } from '@/src/veritabani/SubeTipleri';
-import { belgeKaydet, subeKoleksiyonuGetir, subeKoleksiyonunuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeKaydet, subeKoleksiyonuGetir, subeKoleksiyonunuCanliDinle } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { patronBildirimiEkle } from '@/src/MalzemeCekmeceleri/PatronBildirimServisi';
 import { hukukiOnayDamgalaVeKaydet } from '@/src/MalzemeCekmeceleri/Hukuki/hukukiDelilServisi';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';

@@ -1,4 +1,4 @@
-import { belgeKaydet, belgeSil } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeKaydet, belgeSil } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { masaustuBildirimGonder } from './masaustuBildirimServisi';
 import { BildirimEklemeSecenekleri, PatronBildirimTuru, PatronBildirimi } from './patronBildirimTipleri';
 import { patronZilSesiCal } from './patronSesBildirimMotoru';

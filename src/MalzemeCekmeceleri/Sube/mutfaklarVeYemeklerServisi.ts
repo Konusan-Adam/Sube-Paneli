@@ -1,6 +1,6 @@
 import { MutfakTipi, YemekTipi } from '@/src/veritabani/VeriTipleri';
-import { koleksiyonuCanliDinle, mariaDbSorgula } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { firebaseHatasiniTurkcelestir } from '@/src/veritabani/firebaseHataMesaji';
+import { koleksiyonuCanliDinle, mariaDbSorgula } from '@/src/veritabani/phpApiKoleksiyonServisi';
+import { veritabaniHatasiniTurkcelestir } from '@/src/veritabani/veritabaniHataMesaji';
 
 export function tumMutfaklariCanliDinle(
   veriGuncellendi: (mutfaklar: MutfakTipi[]) => void,
@@ -15,7 +15,7 @@ export function tumMutfaklariCanliDinle(
         .sort((a, b) => (a.ad || '').localeCompare(b.ad || '', 'tr'));
       veriGuncellendi(liste);
     },
-    (err) => hataOldu(firebaseHatasiniTurkcelestir(err, 'Mutfak listesi yüklenemedi.'))
+    (err) => hataOldu(veritabaniHatasiniTurkcelestir(err, 'Mutfak listesi yüklenemedi.'))
   );
 }
 
@@ -40,6 +40,6 @@ export async function mutfaginYemekleriniGetir(
       .sort((a, b) => (a.baslik || '').localeCompare(b.baslik || '', 'tr'));
     return { yemekler: liste };
   } catch (err) {
-    return { yemekler: [], hata: firebaseHatasiniTurkcelestir(err, 'Mutfağın yemekleri yüklenemedi.') };
+    return { yemekler: [], hata: veritabaniHatasiniTurkcelestir(err, 'Mutfağın yemekleri yüklenemedi.') };
   }
 }

@@ -30,6 +30,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -42,7 +43,6 @@ public class DinleyiciServisi extends Service {
     public static final String ANAHTAR_AD_SOYAD = "ad_soyad";
     public static final String ANAHTAR_ROL = "rol";
     public static final String ANAHTAR_SUBE_ID = "sube_id";
-    public static final String ANAHTAR_FIREBASE_BELIRTEC = "firebase_belirtec";
     public static final String ANAHTAR_UYGULAMA_ON_PLANDA = "uygulamaOnPlanda";
     public static final String ANAHTAR_SECILI_ZIL = "secili_zil_kimlik";
     public static final String ANAHTAR_ZIL_SES_SEVIYESI = "zil_ses_seviyesi";
@@ -123,16 +123,21 @@ public class DinleyiciServisi extends Service {
 
         SharedPreferences tercihler = getSharedPreferences(TERCIH_ADI, MODE_PRIVATE);
         String subeId = tercihler.getString(ANAHTAR_SUBE_ID, "").trim();
-        if (subeId.isEmpty()) {
+        String kullaniciId = tercihler.getString(ANAHTAR_KULLANICI_ID, "").trim();
+        String rol = tercihler.getString(ANAHTAR_ROL, "sube").trim().toLowerCase(Locale.US);
+        if (subeId.isEmpty() && kullaniciId.isEmpty()) {
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
         }
 
-        if (!subeId.equals(aktifDinlenenSubeId)) {
-            aktifDinlenenSubeId = subeId;
+        String oturumAnahtari = rol + ":" + subeId + ":" + kullaniciId;
+        if (!oturumAnahtari.equals(aktifDinlenenSubeId)) {
+            aktifDinlenenSubeId = oturumAnahtari;
             bilinenSiparisDurumlari.clear();
             ilkTaramaTamam = false;
+            sonSiparisZamani = "";
+            taramaSayaci = 0;
         }
 
         sorguDongusunuBaslat();
@@ -241,11 +246,14 @@ public class DinleyiciServisi extends Service {
         }
 
         String subeId = tercihler.getString(ANAHTAR_SUBE_ID, "").trim();
-        if (subeId.isEmpty()) {
+        String kullaniciId = tercihler.getString(ANAHTAR_KULLANICI_ID, "").trim();
+        String rol = tercihler.getString(ANAHTAR_ROL, "sube").trim().toLowerCase(Locale.US);
+        if (subeId.isEmpty() && kullaniciId.isEmpty()) {
             return;
         }
-        if (!subeId.equals(aktifDinlenenSubeId)) {
-            aktifDinlenenSubeId = subeId;
+        String oturumAnahtari = rol + ":" + subeId + ":" + kullaniciId;
+        if (!oturumAnahtari.equals(aktifDinlenenSubeId)) {
+            aktifDinlenenSubeId = oturumAnahtari;
             bilinenSiparisDurumlari.clear();
             ilkTaramaTamam = false;
             sonSiparisZamani = "";
@@ -254,12 +262,22 @@ public class DinleyiciServisi extends Service {
 
         HttpURLConnection baglanti = null;
         try {
-            boolean tamYenileme = sonSiparisZamani.isEmpty() || (taramaSayaci % 10 == 0);
+            boolean tamYenileme = sonSiparisZamani.isEmpty();
             taramaSayaci += 1;
 
             StringBuilder urlMetni = new StringBuilder(MARIADB_AKTIF_SIPARIS_URL);
-            urlMetni.append("&koleksiyon=sube_siparisleri&rol=sube&maks=100&sube_id=")
-                    .append(URLEncoder.encode(subeId, "UTF-8"));
+            if (rol.contains("mutfak") || "asci".equals(rol) || "ev_mutfagi".equals(rol)
+                    || "ticari_restoran".equals(rol) || "tedarikci".equals(rol)) {
+                String mutfakId = !kullaniciId.isEmpty() ? kullaniciId : subeId;
+                urlMetni.append("&koleksiyon=siparisler&rol=mutfak&maks=100&mutfak_id=")
+                        .append(URLEncoder.encode(mutfakId, "UTF-8"));
+            } else if ("kurye".equals(rol)) {
+                urlMetni.append("&koleksiyon=siparisler&rol=kurye&maks=100&kurye_id=")
+                        .append(URLEncoder.encode(kullaniciId, "UTF-8"));
+            } else {
+                urlMetni.append("&koleksiyon=sube_siparisleri&rol=sube&maks=100&sube_id=")
+                        .append(URLEncoder.encode(subeId, "UTF-8"));
+            }
             if (!tamYenileme && !sonSiparisZamani.isEmpty()) {
                 urlMetni.append("&son_zaman=").append(URLEncoder.encode(sonSiparisZamani, "UTF-8"));
             }
@@ -289,12 +307,13 @@ public class DinleyiciServisi extends Service {
             if (!"basarili".equals(yanitJson.optString("durum", ""))) {
                 return;
             }
-            String yeniSonZaman = yanitJson.optString("son_zaman", yanitJson.optString("sunucu_zamani", "")).trim();
+            String yeniSonZaman = yanitJson.optString("sunucu_zamani", yanitJson.optString("son_zaman", "")).trim();
             if (!yeniSonZaman.isEmpty()) {
                 sonSiparisZamani = yeniSonZaman;
             }
-            boolean degismedi = yanitJson.optBoolean("degismedi", false);
-            if (degismedi && !tamYenileme) {
+            boolean degismedi = (yanitJson.has("degisiklik_var") && !yanitJson.optBoolean("degisiklik_var", true))
+                    || yanitJson.optBoolean("degismedi", false);
+            if (degismedi && ilkTaramaTamam) {
                 return;
             }
             JSONArray veriler = yanitJson.optJSONArray("veriler");

@@ -3,6 +3,7 @@ package com.afyonevlezzetleri.sube;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -15,7 +16,9 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Base64;
 import android.view.WindowManager;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -32,7 +35,9 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -40,10 +45,15 @@ public class MainActivity extends Activity {
 
     private static final String SANAL_KONAK = "appassets.androidplatform.net";
     private static final String BASLANGIC_ADRESI = "https://appassets.androidplatform.net/index.html";
-    private static final int BILDIRIM_IZIN_KODU = 3101;
+    private static final int ZORUNLU_IZIN_KODU = 3101;
+    private static final int PIL_OPTIMIZASYONU_KODU = 3102;
+    private static final int TAM_EKRAN_IZIN_KODU = 3103;
     private static final int AZAMI_OZEL_SES_BAYT = 3500000;
 
     private WebView webTarayici;
+    private boolean calismaZamaniIzinleriIstendi = false;
+    private boolean pilOptimizasyonuIstendi = false;
+    private boolean tamEkranIzniIstendi = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -51,7 +61,7 @@ public class MainActivity extends Activity {
         super.onCreate(kayitliDurum);
 
         kilitEkraniBayraklariniAyarla();
-        bildirimIzniniIste();
+        siraliIzinAkisiniBaslat();
 
         webTarayici = new WebView(this);
         webTarayici.setBackgroundColor(0xFF180A1F);
@@ -61,12 +71,43 @@ public class MainActivity extends Activity {
         ayarlar.setJavaScriptEnabled(true);
         ayarlar.setDomStorageEnabled(true);
         ayarlar.setDatabaseEnabled(true);
+        ayarlar.setGeolocationEnabled(true);
         ayarlar.setMediaPlaybackRequiresUserGesture(false);
         ayarlar.setAllowFileAccess(false);
         ayarlar.setAllowContentAccess(false);
         ayarlar.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
-        webTarayici.setWebChromeClient(new WebChromeClient());
+        webTarayici.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                if (request == null) {
+                    return;
+                }
+                Uri origin = request.getOrigin();
+                if (guvenliKokenMi(origin)) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            request.grant(request.getResources());
+                        }
+                    });
+                } else {
+                    request.deny();
+                }
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(
+                    String origin,
+                    GeolocationPermissions.Callback callback
+            ) {
+                if (callback == null) {
+                    return;
+                }
+                Uri uri = (origin != null && !origin.trim().isEmpty()) ? Uri.parse(origin) : null;
+                callback.invoke(origin, guvenliKokenMi(uri), false);
+            }
+        });
         webTarayici.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView gorunum, WebResourceRequest istek) {
@@ -165,11 +206,95 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void bildirimIzniniIste() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, BILDIRIM_IZIN_KODU);
+    private boolean guvenliKokenMi(Uri origin) {
+        if (origin == null || origin.getHost() == null) {
+            return false;
+        }
+        String konak = origin.getHost().toLowerCase(Locale.US);
+        return SANAL_KONAK.equals(konak)
+                || "afyonevlezzetleri.com.tr".equals(konak)
+                || konak.endsWith(".afyonevlezzetleri.com.tr");
+    }
+
+    private void siraliIzinAkisiniBaslat() {
+        List<String> eksikIzinler = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            eksikIzinler.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            eksikIzinler.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            eksikIzinler.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        }
+
+        if (!calismaZamaniIzinleriIstendi && !eksikIzinler.isEmpty()) {
+            calismaZamaniIzinleriIstendi = true;
+            requestPermissions(eksikIzinler.toArray(new String[0]), ZORUNLU_IZIN_KODU);
+            return;
+        }
+        siradakiOzelIzniKontrolEt();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode,
+            String[] permissions,
+            int[] grantResults
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == ZORUNLU_IZIN_KODU) {
+            siradakiOzelIzniKontrolEt();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PIL_OPTIMIZASYONU_KODU || requestCode == TAM_EKRAN_IZIN_KODU) {
+            siradakiOzelIzniKontrolEt();
+        }
+    }
+
+    @SuppressLint("BatteryLife")
+    private void siradakiOzelIzniKontrolEt() {
+        if (!pilOptimizasyonuIstendi && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager gucYoneticisi = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (gucYoneticisi != null && !gucYoneticisi.isIgnoringBatteryOptimizations(getPackageName())) {
+                pilOptimizasyonuIstendi = true;
+                try {
+                    Intent pilNiyeti = new Intent(
+                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:" + getPackageName())
+                    );
+                    startActivityForResult(pilNiyeti, PIL_OPTIMIZASYONU_KODU);
+                    return;
+                } catch (Exception ignored) {
+                }
+            } else {
+                pilOptimizasyonuIstendi = true;
+            }
+        }
+
+        if (!tamEkranIzniIstendi && Build.VERSION.SDK_INT >= 34) {
+            NotificationManager bildirimYoneticisi =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (bildirimYoneticisi != null && !bildirimYoneticisi.canUseFullScreenIntent()) {
+                tamEkranIzniIstendi = true;
+                try {
+                    Intent tamEkranNiyeti = new Intent(
+                            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            Uri.parse("package:" + getPackageName())
+                    );
+                    startActivityForResult(tamEkranNiyeti, TAM_EKRAN_IZIN_KODU);
+                } catch (Exception ignored) {
+                }
+            } else {
+                tamEkranIzniIstendi = true;
             }
         }
     }
@@ -182,7 +307,8 @@ public class MainActivity extends Activity {
     private void oturumVarsaServisiBaslat() {
         SharedPreferences tercihler = getSharedPreferences(DinleyiciServisi.TERCIH_ADI, MODE_PRIVATE);
         String subeId = tercihler.getString(DinleyiciServisi.ANAHTAR_SUBE_ID, "").trim();
-        if (!subeId.isEmpty()) {
+        String kullaniciId = tercihler.getString(DinleyiciServisi.ANAHTAR_KULLANICI_ID, "").trim();
+        if (!subeId.isEmpty() || !kullaniciId.isEmpty()) {
             servisBaslatVeyaGuncelle();
         }
     }
@@ -302,16 +428,16 @@ public class MainActivity extends Activity {
                 String firebaseBelirtec
         ) {
             String temizSubeId = (subeId != null) ? subeId.trim() : "";
-            if (temizSubeId.isEmpty()) {
+            String temizKullaniciId = (kullaniciId != null) ? kullaniciId.trim() : "";
+            if (temizSubeId.isEmpty() && temizKullaniciId.isEmpty()) {
                 return false;
             }
             SharedPreferences tercihler = getSharedPreferences(DinleyiciServisi.TERCIH_ADI, MODE_PRIVATE);
             tercihler.edit()
-                    .putString(DinleyiciServisi.ANAHTAR_KULLANICI_ID, kullaniciId != null ? kullaniciId : "")
+                    .putString(DinleyiciServisi.ANAHTAR_KULLANICI_ID, temizKullaniciId)
                     .putString(DinleyiciServisi.ANAHTAR_AD_SOYAD, adSoyad != null ? adSoyad : "")
                     .putString(DinleyiciServisi.ANAHTAR_ROL, rol != null ? rol : "")
                     .putString(DinleyiciServisi.ANAHTAR_SUBE_ID, temizSubeId)
-                    .putString(DinleyiciServisi.ANAHTAR_FIREBASE_BELIRTEC, firebaseBelirtec != null ? firebaseBelirtec : "")
                     .apply();
             servisBaslatVeyaGuncelle();
             return true;
@@ -325,7 +451,6 @@ public class MainActivity extends Activity {
                     .remove(DinleyiciServisi.ANAHTAR_AD_SOYAD)
                     .remove(DinleyiciServisi.ANAHTAR_ROL)
                     .remove(DinleyiciServisi.ANAHTAR_SUBE_ID)
-                    .remove(DinleyiciServisi.ANAHTAR_FIREBASE_BELIRTEC)
                     .apply();
             Intent servisNiyeti = new Intent(MainActivity.this, DinleyiciServisi.class);
             servisNiyeti.setAction(DinleyiciServisi.EYLEM_DURDUR);

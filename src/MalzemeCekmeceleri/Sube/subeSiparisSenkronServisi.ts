@@ -20,7 +20,8 @@ function durumMetinleriniBelirle(yeniDurum: SubeSiparisi['durum']): { asama: str
 
 export async function anaSiparisDurumunuSenkronizeEt(
   siparisId: string,
-  yeniDurum: SubeSiparisi['durum']
+  yeniDurum: SubeSiparisi['durum'],
+  kuryeId?: string
 ): Promise<boolean> {
   if (!yetkiliYazmaIzniniDogrula().yetkili || !siparisId) return false;
   try {
@@ -30,6 +31,7 @@ export async function anaSiparisDurumunuSenkronizeEt(
     const simdikiZaman = new Date().toISOString();
     const guncelleme: Record<string, unknown> = {
       durum: yeniDurum, asama, durum_aciklamasi: durumAciklamasi, guncellenme_tarihi: simdikiZaman,
+      ...(kuryeId ? { kurye_id: kuryeId } : {}),
     };
     if (yeniDurum === 'teslim_edildi') guncelleme.teslim_tarihi = simdikiZaman;
     else if (yeniDurum === 'iptal') guncelleme.iptal_tarihi = simdikiZaman;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { koleksiyonuCanliDinle } from '@/src/veritabani/phpApiKoleksiyonServisi';
+import { phpApiImlecliDinle } from '@/src/veritabani/phpApiImlecliDinleyici';
 import { masaustuBildirimGonder } from './masaustuBildirimServisi';
 import { YEREL_PATRON_BILDIRIMLERI_KEY, patronBildirimiSil, patronBildirimleriniGetir, patronBildirimleriniOkunduIsaretle } from './patronBildirimDeposu';
 import { PatronBildirimi } from './patronBildirimTipleri';
@@ -19,7 +19,7 @@ export function usePatronBildirimleri() {
       try { localStorage.setItem(YEREL_PATRON_BILDIRIMLERI_KEY, JSON.stringify(liste)); } catch {}
     };
 
-    const durdur = koleksiyonuCanliDinle<PatronBildirimi>('patron_bildirimleri', (liste) => {
+    const durdur = phpApiImlecliDinle<PatronBildirimi>('patron_bildirimleri', (liste) => {
       if (!aktif || !Array.isArray(liste)) return;
       if (ilkYuklemeBittiRef.current) {
         const yeni = liste.filter((b) => !bilinenIdlerRef.current.has(b.id) && !b.okundu_mu);
@@ -27,7 +27,7 @@ export function usePatronBildirimleri() {
       }
       depoyuGuncelle(liste);
       ilkYuklemeBittiRef.current = true;
-    });
+    }, { rol: 'admin' });
 
     const yerelGuncelle = () => setBildirimler(patronBildirimleriniGetir());
     window.addEventListener('afyon_patron_yeni_bildirim', yerelGuncelle);

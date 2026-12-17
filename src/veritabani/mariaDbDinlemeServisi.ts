@@ -30,11 +30,13 @@ export function akilliPollingBaslat(
   };
 }
 
+const ARKA_PLANDA_DEVAM_KOLEKSIYONLARI = new Set(['siparisler', 'sube_siparisleri', 'patron_bildirimleri']);
+
 export function mariaDbKoleksiyonDinle<T>(koleksiyonAdi: string, geriCagirim: (veriler: T[]) => void, hataCagirim?: (hata: Error) => void, maks = 200): () => void {
   return akilliPollingBaslat(koleksiyonAdi, async () => {
     try { geriCagirim(await mariaDbKoleksiyonGetir<T>(koleksiyonAdi, maks)); }
     catch (hata) { hataCagirim?.(hata instanceof Error ? hata : new Error(String(hata))); }
-  });
+  }, VARSAYILAN_ARALIK_MS, ARKA_PLANDA_DEVAM_KOLEKSIYONLARI.has(koleksiyonAdi));
 }
 
 export function mariaDbSubeKoleksiyonDinle<T>(koleksiyonAdi: string, subeId: string, geriCagirim: (veriler: T[]) => void, hataCagirim?: (hata: Error) => void, maks = 150): () => void {
@@ -42,7 +44,7 @@ export function mariaDbSubeKoleksiyonDinle<T>(koleksiyonAdi: string, subeId: str
   return akilliPollingBaslat(koleksiyonAdi, async () => {
     try { geriCagirim(await mariaDbSorgula<T>({ koleksiyon: koleksiyonAdi, alan: 'sube_id', deger: subeId, maks })); }
     catch (hata) { hataCagirim?.(hata instanceof Error ? hata : new Error(String(hata))); }
-  });
+  }, VARSAYILAN_ARALIK_MS, ARKA_PLANDA_DEVAM_KOLEKSIYONLARI.has(koleksiyonAdi));
 }
 
 export function mariaDbBelgeDinle<T>(koleksiyonAdi: string, belgeId: string, geriCagirim: (veri: T | null) => void, hataCagirim?: (hata: Error) => void): () => void {

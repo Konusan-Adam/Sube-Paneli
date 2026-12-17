@@ -25,11 +25,18 @@ export function subeSiparisleriniCanliDinle(subeId: string, onGuncelle: (s: Sube
   return aktifSubeSiparisleriniDinle(subeId, onGuncelle, onHata);
 }
 
-export async function subeSiparisiDurumGuncelle(id: string, yeniDurum: SubeSiparisi['durum'], bilinenSiparis?: SubeSiparisi): Promise<boolean> {
+export async function subeSiparisiDurumGuncelle(
+  id: string,
+  yeniDurum: SubeSiparisi['durum'],
+  bilinenSiparis?: SubeSiparisi,
+  kuryeId?: string
+): Promise<boolean> {
   if (!yetkiliYazmaIzniniDogrula().yetkili) return false;
   if ((yeniDurum === 'teslim_edildi' || yeniDurum === 'iptal') && !(await tamamlananSiparisiMariaDbArsivle(id, yeniDurum, bilinenSiparis))) return false;
-  const ok = await belgeKaydet('sube_siparisleri', id, { durum: yeniDurum });
-  if (ok) await anaSiparisDurumunuSenkronizeEt(id, yeniDurum);
+  const guncelKuryeId = String(kuryeId || bilinenSiparis?.kurye_id || '').trim();
+  const veri: Record<string, unknown> = { durum: yeniDurum, ...(guncelKuryeId ? { kurye_id: guncelKuryeId } : {}) };
+  const ok = await belgeKaydet('sube_siparisleri', id, veri);
+  if (ok) await anaSiparisDurumunuSenkronizeEt(id, yeniDurum, guncelKuryeId);
   return ok;
 }
 

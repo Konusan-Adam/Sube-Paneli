@@ -3,12 +3,13 @@ import { koleksiyonDegisimiBildir } from './veriOlayDagiticisi';
 
 export interface AktifSiparislerYaniti<T> {
   veriler: T[];
-  sonZaman: string;
-  degismedi: boolean;
+  sunucuZamani: string;
+  degisiklikVar: boolean;
   tamListe: boolean;
 }
 
 export async function phpApiAktifSiparislerGetir<T>(parametreler: {
+  koleksiyon?: 'siparisler' | 'sube_siparisleri' | 'patron_bildirimleri' | string;
   subeId?: string;
   mutfakId?: string;
   kuryeId?: string;
@@ -18,7 +19,7 @@ export async function phpApiAktifSiparislerGetir<T>(parametreler: {
 }): Promise<AktifSiparislerYaniti<T>> {
   const sonuc = await mariaDbGetIstek<T>({
     islem: 'aktif_siparisler_getir',
-    koleksiyon: 'sube_siparisleri',
+    koleksiyon: parametreler.koleksiyon || 'sube_siparisleri',
     rol: parametreler.rol || 'sube',
     sube_id: parametreler.subeId || '',
     mutfak_id: parametreler.mutfakId || '',
@@ -26,10 +27,11 @@ export async function phpApiAktifSiparislerGetir<T>(parametreler: {
     son_zaman: parametreler.sonZaman || '',
     maks: parametreler.maks ?? 100,
   });
-  if (sonuc.durum !== 'basarili') throw new Error(sonuc.mesaj || 'Aktif siparişler okunamadı.');
+  if (sonuc.durum !== 'basarili') throw new Error(sonuc.mesaj || 'Aktif kayıtlar okunamadı.');
   const veriler = Array.isArray(sonuc.veriler) ? sonuc.veriler.map((v) => mariaDbKaydiNormallestir<T>(v)) : [];
-  const sonZaman = String(sonuc.son_zaman || sonuc.sunucu_zamani || parametreler.sonZaman || '');
-  return { veriler, sonZaman, degismedi: Boolean(sonuc.degismedi), tamListe: Boolean(sonuc.tam_liste) };
+  const sunucuZamani = String(sonuc.sunucu_zamani || sonuc.son_zaman || parametreler.sonZaman || '');
+  const degisiklikVar = sonuc.degisiklik_var !== false && !sonuc.degismedi;
+  return { veriler, sunucuZamani, degisiklikVar, tamListe: Boolean(sonuc.tam_liste) };
 }
 
 export async function phpApiSiparisOlusturAtomik(siparis: Record<string, unknown>): Promise<boolean> {

@@ -2,7 +2,8 @@ export interface MutfakTipi {
   id: string; kimlik?: string; ad: string; mutfak_adi?: string; aciklama?: string;
   adres?: string; ilce?: string; mahalle?: string; min_siparis_tutari?: number;
   teslimat_ucreti?: number; puan: number; degerlendirme_sayisi?: number; gorsel_url?: string;
-  hijyen_onayli_mi?: boolean; esnaf_muafiyet_onayli_mi?: boolean; onayli_mi?: boolean;
+  hijyen_onayli_mi?: boolean; esnaf_muafiyet_onayli_mi?: boolean;
+  gida_kayit_onayli_mi?: boolean; onayli_mi?: boolean;
   onay_durumu?: string; acik_mi?: boolean; mola_durumu?: boolean; mola_bitis_zamani?: string;
   mola_bitis_saati?: string; calisma_saatleri?: string; hazirlanma_suresi?: string;
   belgeler?: any; tip?: string; askida_mi?: boolean;

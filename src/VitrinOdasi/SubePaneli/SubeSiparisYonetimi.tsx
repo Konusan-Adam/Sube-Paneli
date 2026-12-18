@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { useSubeSiparisKontrol } from '@/src/MalzemeCekmeceleri/Sube/useSubeSiparisKontrol';
+import { siparisKuryeKonumunuBul, useKuryeCanliKonumlari } from '@/src/MalzemeCekmeceleri/Sube/useKuryeCanliKonumlari';
 import { bosSiparisMesaji, kuryeYoldaMiKontrol } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisYardimcisi';
 import { SubeSiparisDurumSekmeleri } from './SubeSiparisDurumSekmeleri';
 import { SubeSiparisKarti } from './SubeSiparisKarti';
@@ -16,6 +17,8 @@ export const SubeSiparisYonetimi: React.FC<Props> = ({ subeId, siparisler: disSi
   const [sayfa, setSayfa] = useState(1);
   const { siparisler, yetkiHatasi, islemHatasi, iptalOnayId, setIptalOnayId, islemdeId, durumGuncelle, siparisiIptalEt } =
     useSubeSiparisKontrol(subeId, disSiparisler);
+  const aktifTeslimatVarMi = siparisler.some((s) => s.teslimat_tipi === 'teslimat' && s.durum !== 'iptal' && s.durum !== 'teslim_edildi');
+  const kuryeKonumlari = useKuryeCanliKonumlari(aktifTeslimatVarMi);
 
   const q = arama.trim().toLowerCase();
   const filtrelenmis = siparisler.filter((s) => {
@@ -49,7 +52,7 @@ export const SubeSiparisYonetimi: React.FC<Props> = ({ subeId, siparisler: disSi
           <p className="text-xs sm:text-sm font-medium">{bosSiparisMesaji(seciliDurum)}</p>
         </div>
       ) : (
-        <div className="space-y-3">{gosterilenler.map((s) => <SubeSiparisKarti key={s.id} siparis={s} islemde={islemdeId === s.id} iptalOnayAcik={iptalOnayId === s.id} onIptalOnayDegistir={setIptalOnayId} onDurumGuncelle={durumGuncelle} onIptalEt={siparisiIptalEt} />)}</div>
+        <div className="space-y-3">{gosterilenler.map((s) => <SubeSiparisKarti key={s.id} siparis={s} kuryeKonumu={siparisKuryeKonumunuBul(kuryeKonumlari, s)} islemde={islemdeId === s.id} iptalOnayAcik={iptalOnayId === s.id} onIptalOnayDegistir={setIptalOnayId} onDurumGuncelle={durumGuncelle} onIptalEt={siparisiIptalEt} />)}</div>
       )}
       <SubeSayfalamaCubugu sayfa={gecerliSayfa} toplamSayfa={toplamSayfa} toplamKayit={filtrelenmis.length} etiket="sipariş" onSayfaDegistir={setSayfa} />
     </div>

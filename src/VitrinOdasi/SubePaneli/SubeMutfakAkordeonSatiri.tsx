@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChefHat, ChevronDown, ChevronUp, Loader2, MapPin } from 'lucide-react';
 import { MutfakTipi, YemekTipi } from '@/src/veritabani/VeriTipleri';
 import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
+import { mutfakOnayliBelgeSayisi, mutfakYasalOnayliMi } from '@/src/MalzemeCekmeceleri/Sube/mutfakYasalOnayYardimcisi';
 import { MutfakYemekIzgaraKarti } from './MutfakYemekIzgaraKarti';
 
 interface Props {
@@ -12,7 +13,8 @@ interface Props {
 export const SubeMutfakAkordeonSatiri: React.FC<Props> = ({ mutfak, acikMi, yukleniyorMu, yemekler, hata, onAcKapat }) => {
   const [gorselHatali, setGorselHatali] = useState(false);
   const gorsel = gorselUrlGuvenliYap(mutfak.gorsel_url);
-  const onayliMi = mutfak.onayli_mi !== false;
+  const onayliMi = mutfakYasalOnayliMi(mutfak);
+  const onayliBelgeSayisi = mutfakOnayliBelgeSayisi(mutfak);
   const konum = [mutfak.mahalle, mutfak.ilce].filter(Boolean).join(', ') || mutfak.adres || 'Afyonkarahisar';
   return (
     <div className={`rounded-xl border transition-colors ${acikMi ? 'bg-[#1D0B24] border-[#DDAF53]/80' : 'bg-[#180A1F] border-[#3E1646] hover:border-[#6D237A]'}`}>
@@ -22,7 +24,7 @@ export const SubeMutfakAkordeonSatiri: React.FC<Props> = ({ mutfak, acikMi, yukl
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h4 className="text-xs sm:text-sm font-bold text-white truncate">{mutfak.ad}</h4>
-              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${onayliMi ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300' : 'bg-amber-950/60 border-amber-500/40 text-amber-300'}`}>{onayliMi ? 'Onaylı' : 'Beklemede'}</span>
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${onayliMi ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300' : 'bg-amber-950/60 border-amber-500/40 text-amber-300'}`}>{onayliMi ? 'Onaylı' : `Beklemede (${onayliBelgeSayisi}/3)`}</span>
             </div>
             <p className="text-[11px] text-stone-400 flex items-center gap-1 mt-0.5 truncate"><MapPin className="w-3 h-3 text-[#DDAF53] shrink-0" /><span className="truncate">{konum}</span></p>
           </div>

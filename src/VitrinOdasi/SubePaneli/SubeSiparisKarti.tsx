@@ -1,26 +1,21 @@
 import React from 'react';
 import { Phone, User } from 'lucide-react';
+import { KuryeCanliKonumVerisi } from '@/src/veritabani/VeriTipleri';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { siparisDurumRozeti } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisYardimcisi';
 import { SubeSiparisKuryeBilgisi } from './SubeSiparisKuryeBilgisi';
 import { SubeSiparisIslemButonlari } from './SubeSiparisIslemButonlari';
 
 interface Props {
-  siparis: SubeSiparisi;
-  islemde: boolean;
-  iptalOnayAcik: boolean;
+  siparis: SubeSiparisi; kuryeKonumu?: KuryeCanliKonumVerisi | null;
+  islemde: boolean; iptalOnayAcik: boolean;
   onIptalOnayDegistir: (id: string | null) => void;
   onDurumGuncelle: (id: string, durum: SubeSiparisi['durum']) => void;
   onIptalEt: (id: string) => void;
 }
 
 export const SubeSiparisKarti: React.FC<Props> = ({
-  siparis,
-  islemde,
-  iptalOnayAcik,
-  onIptalOnayDegistir,
-  onDurumGuncelle,
-  onIptalEt,
+  siparis, kuryeKonumu, islemde, iptalOnayAcik, onIptalOnayDegistir, onDurumGuncelle, onIptalEt,
 }) => {
   const durumBilgisi = siparisDurumRozeti(siparis.durum);
   return (
@@ -38,7 +33,7 @@ export const SubeSiparisKarti: React.FC<Props> = ({
           <span className="flex items-center gap-1"><User className="w-3.5 h-3.5 text-[#DDAF53]" /> {siparis.musteri_adi}</span>
           <span className="flex items-center gap-1 tabular-nums"><Phone className="w-3.5 h-3.5 text-emerald-400" /> {siparis.musteri_telefon}</span>
         </div>
-        <SubeSiparisKuryeBilgisi siparis={siparis} />
+        <SubeSiparisKuryeBilgisi siparis={siparis} kuryeKonumu={kuryeKonumu} />
         {siparis.urunler && siparis.urunler.length > 0 && (
           <div className="text-xs text-stone-300 pt-1 flex flex-wrap gap-1">
             {siparis.urunler.map((u, i) => <span key={i} className="bg-[#2A102E] px-2 py-0.5 rounded border border-[#521E5C] tabular-nums">{u.adet}x {u.ad}</span>)}

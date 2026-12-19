@@ -42,7 +42,7 @@ jobs:
           packages: 'platforms;android-34 build-tools;34.0.0'
 
       - name: Bağımlılıkları Kur
-        run: npm install
+        run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Sürüm etiketini belirle
         id: surum

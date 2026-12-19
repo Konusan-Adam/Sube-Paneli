@@ -17,11 +17,9 @@ export const SubeGirisBaslik: React.FC = () => {
           <Store className="w-9 h-9 text-[#DDAF53]" />
         )}
       </div>
-      <h1 className="text-xl font-bold text-white">Afyon Ev Lezzetleri</h1>
-      <p className="text-xs font-semibold text-[#DDAF53] tracking-wide uppercase">Şube Yönetim Paneli</p>
-      <p className="text-xs text-stone-300">
-        Süper Admin tarafından onaylı şube yöneticisi hesabınızla oturum açın.
-      </p>
+      <h1 className="text-lg sm:text-xl font-bold text-[#DDAF53] tracking-wide uppercase">
+        Şube Yönetim Paneli
+      </h1>
     </div>
   );
 };

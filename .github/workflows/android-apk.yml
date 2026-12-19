@@ -1,0 +1,77 @@
+name: Android APK Otomatik Derleyici
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'android/**'
+      - '!android/cikti/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - '.github/workflows/android-apk.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
+
+      - name: Bağımlılıkları Kur
+        run: npm install
+
+      - name: Sürüm etiketini belirle
+        id: surum
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            TAG="$RELEASE_TAG"
+          else
+            TAG="v$(node -p "require('./package.json').version")"
+          fi
+          echo "etiket=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: APK Derle
+        run: node android/build-apk.mjs
+        env:
+          VITE_GITHUB_RELEASE_TAG: ${{ steps.surum.outputs.etiket }}
+          APK_ETIKET: ${{ steps.surum.outputs.etiket }}
+
+      - name: GitHub Release Yayınla
+        if: github.event_name == 'push' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.surum.outputs.etiket }}
+          name: Afyon Şube ${{ steps.surum.outputs.etiket }}
+          make_latest: 'true'
+          overwrite_files: true
+          files: |
+            android/cikti/afyon-sube.apk
+            android/cikti/apk-meta.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

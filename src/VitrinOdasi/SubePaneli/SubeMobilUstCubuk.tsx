@@ -5,13 +5,13 @@ import { SubeSecimKutusu } from './SubeSecimKutusu';
 
 interface Props {
   subeler: GelAlSubesi[]; aktifSubeId: string; gosterilenSubeAdi: string; mobilAltBaslik: string;
-  mobilLogoSrc: string; subeAcikMi: boolean; durumGuncelleniyor: boolean;
+  mobilLogoSrc: string; subeAcikMi: boolean; durumGuncelleniyor: boolean; bildirimZili?: React.ReactNode;
   onLogoHatasi: () => void; onSubeSec: (id: string) => void; onAcikKapaliToggle: () => void;
 }
 
 export const SubeMobilUstCubuk: React.FC<Props> = ({
   subeler, aktifSubeId, gosterilenSubeAdi, mobilAltBaslik, mobilLogoSrc,
-  subeAcikMi, durumGuncelleniyor, onLogoHatasi, onSubeSec, onAcikKapaliToggle,
+  subeAcikMi, durumGuncelleniyor, bildirimZili, onLogoHatasi, onSubeSec, onAcikKapaliToggle,
 }) => (
   <header className="lg:hidden sticky top-0 z-30 h-14 bg-[#180A1F]/95 backdrop-blur-md border-b border-[#3E1646] px-3.5 flex items-center justify-between gap-2.5 shadow-md">
     <div className="flex items-center gap-2.5 min-w-0">
@@ -31,15 +31,18 @@ export const SubeMobilUstCubuk: React.FC<Props> = ({
         <p className="text-[11px] text-[#A872B5] truncate leading-tight mt-0.5">{mobilAltBaslik}</p>
       </div>
     </div>
-    <button
-      type="button"
-      onClick={onAcikKapaliToggle}
-      disabled={durumGuncelleniyor || !aktifSubeId}
-      className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${subeAcikMi ? 'bg-emerald-950/70 border-emerald-500/80 text-emerald-300' : 'bg-rose-950/70 border-rose-500/80 text-rose-300'}`}
-      title={subeAcikMi ? 'Şubeyi kapatmak için dokun' : 'Şubeyi açmak için dokun'}
-    >
-      <Power className="w-3.5 h-3.5" />
-      <span>{subeAcikMi ? 'Şube Açık' : 'Şube Kapalı'}</span>
-    </button>
+    <div className="flex items-center gap-2 shrink-0">
+      {bildirimZili}
+      <button
+        type="button"
+        onClick={onAcikKapaliToggle}
+        disabled={durumGuncelleniyor || !aktifSubeId}
+        className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${subeAcikMi ? 'bg-emerald-950/70 border-emerald-500/80 text-emerald-300' : 'bg-rose-950/70 border-rose-500/80 text-rose-300'}`}
+        title={subeAcikMi ? 'Şubeyi kapatmak için dokun' : 'Şubeyi açmak için dokun'}
+      >
+        <Power className="w-3.5 h-3.5" />
+        <span>{subeAcikMi ? 'Şube Açık' : 'Şube Kapalı'}</span>
+      </button>
+    </div>
   </header>
 );

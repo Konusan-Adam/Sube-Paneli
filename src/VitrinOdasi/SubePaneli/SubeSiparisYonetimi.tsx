@@ -35,7 +35,7 @@ export const SubeSiparisYonetimi: React.FC<Props> = ({ subeId, siparisler: disSi
   const hazirlaniyorSayisi = siparisler.filter((s) => s.durum === 'hazirlaniyor').length;
 
   return (
-    <div className="bg-[#220E29] border border-[#521E5C] rounded-2xl p-3.5 sm:p-5 text-white shadow-xl space-y-4">
+    <div id="sube-siparis-listesi" tabIndex={-1} className="bg-[#220E29] border border-[#521E5C] rounded-2xl p-3.5 sm:p-5 text-white shadow-xl space-y-4 outline-none">
       {yetkiHatasi && <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs">{yetkiHatasi}</div>}
       {islemHatasi && <div className="p-3 rounded-xl bg-rose-950/70 border border-rose-500/60 text-rose-200 text-xs font-medium">{islemHatasi}</div>}
       {hazirlaniyorSayisi > 0 && (

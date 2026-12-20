@@ -6,11 +6,11 @@ import { SubeZilButonu } from './SubeZilButonu';
 
 interface Props {
   subeler: GelAlSubesi[]; aktifSubeId: string; gosterilenSubeAdi: string; yoneticiAdi?: string;
-  mobilLogoSrc: string; onLogoHatasi: () => void; onSubeSec: (id: string) => void; onCikisYap: () => void;
+  mobilLogoSrc: string; bildirimZili?: React.ReactNode; onLogoHatasi: () => void; onSubeSec: (id: string) => void; onCikisYap: () => void;
 }
 
 export const SubeMasaustuUstCubuk: React.FC<Props> = ({
-  subeler, aktifSubeId, gosterilenSubeAdi, yoneticiAdi, mobilLogoSrc, onLogoHatasi, onSubeSec, onCikisYap,
+  subeler, aktifSubeId, gosterilenSubeAdi, yoneticiAdi, mobilLogoSrc, bildirimZili, onLogoHatasi, onSubeSec, onCikisYap,
 }) => (
   <header className="hidden lg:flex bg-[#220E29] border-b border-[#3E1646] px-6 py-3 items-center justify-between gap-3 shadow-lg">
     <div className="flex items-center gap-3 min-w-0">
@@ -37,6 +37,7 @@ export const SubeMasaustuUstCubuk: React.FC<Props> = ({
     </div>
     <div className="flex items-center gap-2.5 shrink-0">
       {subeler.length > 1 && <SubeSecimKutusu subeler={subeler} aktifSubeId={aktifSubeId} onSubeSec={onSubeSec} />}
+      {bildirimZili}
       <SubeZilButonu />
       <button type="button" onClick={onCikisYap} className="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 text-xs font-bold border border-rose-500/50 transition-colors cursor-pointer flex items-center gap-1" title="Güvenli Çıkış Yap">
         <LogOut className="w-3.5 h-3.5" />

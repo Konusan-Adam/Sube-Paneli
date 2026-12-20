@@ -15,16 +15,29 @@ import { SubeMobilSubemSekmesi } from './SubeMobilSubemSekmesi';
 import { SubeMobilAltMenu } from './SubeMobilAltMenu';
 import { SubeMutfaklarSekmesi } from './SubeMutfaklarSekmesi';
 import { SubePaneliDurumUyari } from './SubePaneliDurumUyari';
+import { SistemBildirimZili } from './SistemBildirimZili';
 
 export const SubeYoneticisiPaneli: React.FC = () => {
   const p = useSubePaneliDurumu();
   if (!p.rolYetkiliMi) return <SubeGirisEkrani />;
   const masaustuSekmesi = p.aktifSekme === 'subem' ? 'siparisler' : p.aktifSekme;
+  const bildirimZili = (
+    <SistemBildirimZili
+      bildirimler={p.sistemBildirimleri.bildirimler}
+      okunmamisSayisi={p.sistemBildirimleri.okunmamisSayisi}
+      yukleniyor={p.sistemBildirimleri.yukleniyor}
+      hata={p.sistemBildirimleri.hata}
+      onOkunduIsaretle={p.sistemBildirimleri.okunduIsaretle}
+      onTumunuOkundu={p.sistemBildirimleri.tumunuOkunduIsaretle}
+      onYenile={p.sistemBildirimleri.yenile}
+      onSiparisOdakla={p.siparisListesineOdaklan}
+    />
+  );
 
   return (
     <div className="min-h-screen bg-[#180A1F] text-white flex flex-col">
-      <SubeMobilUstCubuk subeler={p.subeler} aktifSubeId={p.aktifSubeId} gosterilenSubeAdi={p.gosterilenSubeAdi} mobilAltBaslik={p.mobilAltBaslik} mobilLogoSrc={p.mobilLogoSrc} subeAcikMi={p.subeAcikMi} durumGuncelleniyor={p.durumGuncelleniyor} onLogoHatasi={() => p.setLogoHatali(true)} onSubeSec={p.subeSec} onAcikKapaliToggle={p.acikKapaliToggle} />
-      <SubeMasaustuUstCubuk subeler={p.subeler} aktifSubeId={p.aktifSubeId} gosterilenSubeAdi={p.gosterilenSubeAdi} yoneticiAdi={p.aktifKullanici?.ad_soyad} mobilLogoSrc={p.mobilLogoSrc} onLogoHatasi={() => p.setLogoHatali(true)} onSubeSec={p.subeSec} onCikisYap={p.cikisYap} />
+      <SubeMobilUstCubuk subeler={p.subeler} aktifSubeId={p.aktifSubeId} gosterilenSubeAdi={p.gosterilenSubeAdi} mobilAltBaslik={p.mobilAltBaslik} mobilLogoSrc={p.mobilLogoSrc} subeAcikMi={p.subeAcikMi} durumGuncelleniyor={p.durumGuncelleniyor} bildirimZili={bildirimZili} onLogoHatasi={() => p.setLogoHatali(true)} onSubeSec={p.subeSec} onAcikKapaliToggle={p.acikKapaliToggle} />
+      <SubeMasaustuUstCubuk subeler={p.subeler} aktifSubeId={p.aktifSubeId} gosterilenSubeAdi={p.gosterilenSubeAdi} yoneticiAdi={p.aktifKullanici?.ad_soyad} mobilLogoSrc={p.mobilLogoSrc} bildirimZili={bildirimZili} onLogoHatasi={() => p.setLogoHatali(true)} onSubeSec={p.subeSec} onCikisYap={p.cikisYap} />
       <main className="flex-1 p-3.5 sm:p-5 lg:p-6 pb-24 lg:pb-6 max-w-7xl mx-auto w-full space-y-4 lg:space-y-6">
         <SubePaneliDurumUyari subeYukleniyor={p.subeYukleniyor} aktifSubeId={p.aktifSubeId} subeAcikMi={p.subeAcikMi} okumaHatasi={p.okumaHatasi} />
         <ApkGuncellemeUyarisi />

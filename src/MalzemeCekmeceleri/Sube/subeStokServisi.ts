@@ -2,6 +2,7 @@ import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { belgeKaydet } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { veritabaniHatasiniTurkcelestir } from '@/src/veritabani/veritabaniHataMesaji';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
+import { mutfagaStokUyariBildirimiGonder } from './subeStokUyariServisi';
 
 export interface StokGuncellemeSonucu {
   basarili: boolean;
@@ -25,6 +26,8 @@ export async function subeUrunStokGuncelle(
   }
 
   const yeniStok = Math.max(0, urun.stok_adedi + miktarDegisimi);
+  if (yeniStok === urun.stok_adedi) return { basarili: true };
+
   try {
     const ok = await belgeKaydet('sube_stoklari', urun.id, { stok_adedi: yeniStok, sube_id: subeId });
     if (!ok) {
@@ -32,6 +35,16 @@ export async function subeUrunStokGuncelle(
         basarili: false,
         hataMesaji: 'Stok güncellenemedi. Veritabanı bağlantısını kontrol edin.',
       };
+    }
+    if (urun.tedarikci_id) {
+      await mutfagaStokUyariBildirimiGonder({
+        mutfakId: urun.tedarikci_id,
+        subeId,
+        yemekId: urun.yemek_id,
+        urunAdi: urun.ad,
+        yeniStokAdedi: yeniStok,
+        islemTipi: 'guncelleme',
+      }).catch(() => {});
     }
     return { basarili: true };
   } catch (err) {

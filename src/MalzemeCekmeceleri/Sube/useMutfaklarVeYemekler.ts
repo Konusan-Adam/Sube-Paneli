@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MutfakTipi, YemekTipi } from '@/src/veritabani/VeriTipleri';
+import { akilliPollingBaslat } from '@/src/veritabani/mariaDbDinlemeServisi';
+import { koleksiyonGetir } from '@/src/veritabani/phpApiKoleksiyonServisi';
+import { SistemBildirimiHam } from '@/src/veritabani/sistemBildirimTipleri';
 import { mutfaginYemekleriniGetir, tumMutfaklariCanliDinle } from './mutfaklarVeYemeklerServisi';
+import { MutfakStokUyariHaritasi, mutfakStokUyarilariniCoz } from './subeStokUyariServisi';
 
 const SAYFA_BASINA_MUTFAK = 12;
 
@@ -14,14 +18,24 @@ export function useMutfaklarVeYemekler(aktifMi = true) {
   const [yemekOnbellegi, setYemekOnbellegi] = useState<Record<string, YemekTipi[]>>({});
   const [yuklenenMutfakId, setYuklenenMutfakId] = useState<string | null>(null);
   const [yemekHatasi, setYemekHatasi] = useState<Record<string, string>>({});
+  const [uyariHaritasi, setUyariHaritasi] = useState<MutfakStokUyariHaritasi>({
+    mutfakUyarilari: {}, yemekUyarilari: {},
+  });
 
   useEffect(() => {
     if (!aktifMi) return;
     setYukleniyor(true); setHata('');
-    return tumMutfaklariCanliDinle(
+    const mutfakDurdur = tumMutfaklariCanliDinle(
       (liste) => { setMutfaklar(liste); setYukleniyor(false); },
       (mesaj) => { setHata(mesaj); setYukleniyor(false); }
     );
+    const uyariDurdur = akilliPollingBaslat('sistem_bildirimleri', async () => {
+      try {
+        const liste = await koleksiyonGetir<SistemBildirimiHam & { yemek_id?: string }>('sistem_bildirimleri');
+        setUyariHaritasi(mutfakStokUyarilariniCoz(liste));
+      } catch {}
+    }, 12000, false);
+    return () => { mutfakDurdur?.(); uyariDurdur(); };
   }, [aktifMi]);
 
   const arama = aramaMetni.trim().toLocaleLowerCase('tr');
@@ -53,6 +67,9 @@ export function useMutfaklarVeYemekler(aktifMi = true) {
 
   return {
     sayfaMutfaklari, toplamMutfak: filtrelenmis.length, yukleniyor, hata, aramaMetni, setAramaMetni,
-    sayfa: guvenliSayfa, toplamSayfa, setSayfa, acikMutfakId, yemekOnbellegi, yuklenenMutfakId, yemekHatasi, mutfakAcKapat,
+    sayfa: guvenliSayfa, toplamSayfa, setSayfa, acikMutfakId, yemekOnbellegi, yuklenenMutfakId, yemekHatasi,
+    mutfakUyarilari: uyariHaritasi.mutfakUyarilari,
+    yemekUyarilari: uyariHaritasi.yemekUyarilari,
+    mutfakAcKapat,
   };
 }

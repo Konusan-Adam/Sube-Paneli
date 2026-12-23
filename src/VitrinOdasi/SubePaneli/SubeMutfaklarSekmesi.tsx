@@ -7,7 +7,7 @@ import { SubeMutfakSayfalamaCubugu } from './SubeMutfakSayfalamaCubugu';
 export const SubeMutfaklarSekmesi: React.FC = () => {
   const {
     sayfaMutfaklari, toplamMutfak, yukleniyor, hata, aramaMetni, setAramaMetni,
-    sayfa, toplamSayfa, setSayfa, acikMutfakId, yemekOnbellegi, yuklenenMutfakId, yemekHatasi, mutfakAcKapat,
+    sayfa, toplamSayfa, setSayfa, acikMutfakId, yemekOnbellegi, yuklenenMutfakId, yemekHatasi, mutfakUyarilari, yemekUyarilari, mutfakAcKapat,
   } = useMutfaklarVeYemekler(true);
 
   return (
@@ -36,10 +36,11 @@ export const SubeMutfaklarSekmesi: React.FC = () => {
         <div className="space-y-2.5">
           {sayfaMutfaklari.map((m) => {
             const mId = m.id || m.kimlik || '';
+            const uyari = mutfakUyarilari[mId] || (m.kimlik ? mutfakUyarilari[m.kimlik] : undefined);
             return (
               <SubeMutfakAkordeonSatiri
                 key={mId} mutfak={m} acikMi={acikMutfakId === mId} yukleniyorMu={yuklenenMutfakId === mId}
-                yemekler={yemekOnbellegi[mId]} hata={yemekHatasi[mId]} onAcKapat={mutfakAcKapat}
+                yemekler={yemekOnbellegi[mId]} hata={yemekHatasi[mId]} uyariMesaji={uyari} yemekUyarilari={yemekUyarilari} onAcKapat={mutfakAcKapat}
               />
             );
           })}

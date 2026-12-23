@@ -6,9 +6,10 @@ interface Props { urun: SubeUrunu; islemde: boolean; onStokDegistir: (urun: Sube
 
 export const SubeStokUrunKarti: React.FC<Props> = ({ urun, islemde, onStokDegistir }) => {
   const [gorselHatali, setGorselHatali] = useState(false);
-  const kritikStok = urun.stok_adedi <= 5;
+  const tukendi = urun.stok_adedi <= 0;
+  const kritikStok = !tukendi && urun.stok_adedi < 5;
   return (
-    <div className={`bg-[#180A1F] border rounded-xl p-4 flex flex-col justify-between gap-3 transition-all ${kritikStok ? 'border-amber-500/60 bg-amber-950/20' : 'border-[#3E1646]'}`}>
+    <div className={`bg-[#180A1F] border rounded-xl p-4 flex flex-col justify-between gap-3 transition-all ${tukendi ? 'border-rose-500/50 bg-rose-950/15' : kritikStok ? 'border-amber-500/60 bg-amber-950/20 shadow-lg shadow-amber-950/30' : 'border-[#3E1646]'}`}>
       <div className="flex items-start gap-3">
         {urun.gorsel_url && !gorselHatali ? (
           <img src={urun.gorsel_url} alt={urun.ad} onError={() => setGorselHatali(true)} className="w-14 h-14 rounded-lg object-cover shrink-0 border border-[#521E5C]" />
@@ -18,13 +19,17 @@ export const SubeStokUrunKarti: React.FC<Props> = ({ urun, islemde, onStokDegist
         <div className="flex-1 min-w-0">
           <span className="text-[10px] text-[#A872B5] font-medium uppercase tracking-wider">{urun.kategori}</span>
           <h4 className="font-bold text-sm text-white truncate">{urun.ad}</h4>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex flex-wrap items-center gap-2 mt-1">
             <span className="text-[#DDAF53] font-bold text-xs tabular-nums">{urun.fiyat} ₺</span>
-            {kritikStok && (
-              <span className="text-[10px] text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-500/40 flex items-center gap-1 tabular-nums">
-                <AlertTriangle className="w-3 h-3" /> Son {urun.stok_adedi} Adet!
+            {tukendi ? (
+              <span className="text-[10px] text-rose-200 bg-rose-500/25 px-2.5 py-0.5 rounded-full border border-rose-500/50 font-bold">
+                Tükendi
               </span>
-            )}
+            ) : kritikStok ? (
+              <span className="text-[10px] text-amber-300 bg-amber-500/25 px-2.5 py-0.5 rounded-full border border-amber-500/60 flex items-center gap-1 tabular-nums animate-pulse font-extrabold shadow-sm">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Son {urun.stok_adedi} Adet Stokta
+              </span>
+            ) : null}
           </div>
         </div>
       </div>

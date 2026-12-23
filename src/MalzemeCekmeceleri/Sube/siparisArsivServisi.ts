@@ -1,5 +1,6 @@
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { belgeGetir, mariaDbBelgeKaydetDetayli } from '@/src/veritabani/phpApiKoleksiyonServisi';
+import { siparisMaliAlanlariniHazirla } from './siparisMaliAlanYardimcisi';
 
 export async function tamamlananSiparisiMariaDbArsivle(
   siparisId: string,
@@ -15,9 +16,10 @@ export async function tamamlananSiparisiMariaDbArsivle(
     const simdikiZaman = new Date().toISOString();
     const durumDegeri = yeniDurum === 'iptal' ? 'iptal' : 'teslim_edildi';
     const arsivDurumu = yeniDurum === 'iptal' ? 'iptal_edildi' : 'teslim_edildi';
+    const maliTemel = siparisMaliAlanlariniHazirla({ ...(anaKayit || {}), ...(subeKaydi || {}) });
+
     const birlesik: Record<string, unknown> = {
-      ...(anaKayit || {}),
-      ...(subeKaydi || {}),
+      ...maliTemel,
       id: siparisId,
       durum: durumDegeri,
       asama: durumDegeri,

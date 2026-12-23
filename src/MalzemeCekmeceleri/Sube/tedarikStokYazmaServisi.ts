@@ -1,6 +1,7 @@
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { belgeKaydet, subeKoleksiyonuGetir } from '@/src/veritabani/phpApiKoleksiyonServisi';
 import { YemekTipi } from '@/src/veritabani/VeriTipleri';
+import { mutfagaStokUyariBildirimiGonder } from './subeStokUyariServisi';
 
 export interface SubeStokYazmaParam {
   subeId: string; tedarikciId: string; tedarikciAdi: string; yemek: YemekTipi | null;
@@ -10,6 +11,7 @@ export interface SubeStokYazmaParam {
 
 export async function subeStokBelgesiYazVeyaArtir(p: SubeStokYazmaParam): Promise<string> {
   const yemekId = p.yemek?.id?.trim() || '';
+  const mutfakId = (p.tedarikciId || p.yemek?.mutfak_id || '').trim();
   let liste = p.mevcutSubeUrunleri.filter((u) => u.sube_id === p.subeId);
   try {
     const canli = await subeKoleksiyonuGetir<SubeUrunu>('sube_stoklari', p.subeId);
@@ -21,10 +23,9 @@ export async function subeStokBelgesiYazVeyaArtir(p: SubeStokYazmaParam): Promis
     (u) => u.sube_id === p.subeId && ((yemekId && u.yemek_id === yemekId) || (u.ad && u.ad.trim().toLocaleLowerCase('tr') === normAd))
   );
   if (mevcut?.id) {
+    const yeniStok = (Number(mevcut.stok_adedi) || 0) + p.teslimAdedi;
     const ok = await belgeKaydet('sube_stoklari', mevcut.id, {
-      id: mevcut.id,
-      sube_id: p.subeId,
-      stok_adedi: (Number(mevcut.stok_adedi) || 0) + p.teslimAdedi,
+      id: mevcut.id, sube_id: p.subeId, stok_adedi: yeniStok,
       gunluk_gelen_adet: (Number(mevcut.gunluk_gelen_adet) || 0) + p.teslimAdedi,
       alis_fiyati: p.birimAlisFiyati, fiyat: p.satisFiyati, tedarikci_id: p.tedarikciId,
       tedarikci_adi: p.tedarikciAdi, hazir_mi: true, gunluk_taze_mi: true,
@@ -34,6 +35,12 @@ export async function subeStokBelgesiYazVeyaArtir(p: SubeStokYazmaParam): Promis
       ...(!mevcut.gorsel_url && p.urunGorselUrl ? { gorsel_url: p.urunGorselUrl } : {}),
     });
     if (!ok) throw new Error('Şube stoğu güncellenemedi.');
+    if (mutfakId) {
+      await mutfagaStokUyariBildirimiGonder({
+        mutfakId, subeId: p.subeId, yemekId: yemekId || mevcut.yemek_id,
+        urunAdi: p.urunAdi, yeniStokAdedi: yeniStok, islemTipi: 'guncelleme',
+      }).catch(() => {});
+    }
     return mevcut.id;
   }
 
@@ -49,5 +56,11 @@ export async function subeStokBelgesiYazVeyaArtir(p: SubeStokYazmaParam): Promis
   };
   const ok = await belgeKaydet('sube_stoklari', hedefId, yeni);
   if (!ok) throw new Error('Şube stoğu oluşturulamadı.');
+  if (mutfakId) {
+    await mutfagaStokUyariBildirimiGonder({
+      mutfakId, subeId: p.subeId, yemekId,
+      urunAdi: p.urunAdi, yeniStokAdedi: p.teslimAdedi, islemTipi: 'giris',
+    }).catch(() => {});
+  }
   return hedefId;
 }

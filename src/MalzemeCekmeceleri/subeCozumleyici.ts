@@ -2,10 +2,13 @@ import { GelAlSubesi } from '@/src/veritabani/VeriTipleri';
 
 export function subeKaydiniNormallestir(sube: GelAlSubesi): GelAlSubesi {
   const gercekId = String(sube.id || sube.kimlik || '').trim();
+  const hamEposta = sube.eposta ?? (sube as { e_posta?: unknown }).e_posta;
+  const temizEposta = hamEposta !== undefined ? String(hamEposta || '').trim() : '';
   return {
     ...sube,
     id: gercekId,
     kimlik: String(sube.kimlik || gercekId).trim(),
+    ...(temizEposta ? { eposta: temizEposta } : {}),
   };
 }
 

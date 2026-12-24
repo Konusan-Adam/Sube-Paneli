@@ -8,7 +8,7 @@ export interface MusteriAdresi {
 
 export interface GelAlSubesi {
   id?: string; kimlik?: string; ad: string; adres: string; ilce?: string;
-  mahalle?: string; telefon?: string; acik_mi?: boolean; calisma_saatleri?: string;
+  mahalle?: string; telefon?: string; eposta?: string; acik_mi?: boolean; calisma_saatleri?: string;
   hazirlanma_suresi?: string; enlem?: number; boylam?: number;
   youtube_canli_yayin_linki?: string; canli_yayin_aktif_mi?: boolean; gorsel?: string;
   aciklama?: string; puan?: number; degerlendirme_sayisi?: number;

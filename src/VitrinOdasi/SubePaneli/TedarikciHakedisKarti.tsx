@@ -12,10 +12,20 @@ export const TedarikciHakedisKarti: React.FC<{ hakedis: TedarikciHakedis }> = ({
               ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
               : h.durum === 'onaylandi'
               ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+              : h.durum === 'reddedildi' || h.durum === 'iptal'
+              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
               : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
           }`}
         >
-          {h.durum === 'odendi' ? '✅ Ödendi' : h.durum === 'onaylandi' ? '👍 Patron Onayladı' : '⏳ Patron Onayı Bekliyor'}
+          {h.durum === 'odendi'
+            ? '✅ Ödendi'
+            : h.durum === 'onaylandi'
+            ? '👍 Patron Onayladı'
+            : h.durum === 'reddedildi'
+            ? '✖ Reddedildi'
+            : h.durum === 'iptal'
+            ? '✖ İptal Edildi'
+            : '⏳ Patron Onayı Bekliyor'}
         </span>
       </div>
       <p className="text-stone-300">

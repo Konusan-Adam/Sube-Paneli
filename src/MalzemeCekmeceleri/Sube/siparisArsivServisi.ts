@@ -27,8 +27,8 @@ export async function tamamlananSiparisiMariaDbArsivle(
       arsiv_kaynagi: 'sube_paneli',
       guncellenme_tarihi: simdikiZaman,
       arsivlenme_tarihi: simdikiZaman,
-      ...(yeniDurum === 'teslim_edildi' ? { teslim_tarihi: (anaKayit?.teslim_tarihi as string) || simdikiZaman } : {}),
-      ...(yeniDurum === 'iptal' ? { iptal_tarihi: (anaKayit?.iptal_tarihi as string) || simdikiZaman } : {}),
+      ...(yeniDurum === 'teslim_edildi' ? { teslim_tarihi: subeKaydi?.teslim_tarihi || (anaKayit?.teslim_tarihi as string) || simdikiZaman } : {}),
+      ...(yeniDurum === 'iptal' ? { iptal_tarihi: subeKaydi?.iptal_tarihi || (anaKayit?.iptal_tarihi as string) || simdikiZaman } : {}),
     };
     const yanit = await mariaDbBelgeKaydetDetayli('tamamlanan_siparisler', siparisId, birlesik, true);
     if (yanit.durum !== 'basarili') {

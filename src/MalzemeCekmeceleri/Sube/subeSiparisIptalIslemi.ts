@@ -43,11 +43,34 @@ export async function atomikSubeSiparisiIptalEt(
     if (urunId) stokToplanan.set(urunId, (stokToplanan.get(urunId) || 0) + (Number(k.adet) || 0));
   }
 
-  const guncel = iadeIsaretiYaz ? { durum: 'iptal', stok_iade_edildi_mi: true } : { durum: 'iptal' };
+  const simdi = new Date().toISOString();
+  const guncel: Record<string, unknown> = {
+    id: siparisId,
+    sube_id: subeId,
+    durum: 'iptal',
+    asama: 'iptal',
+    durum_aciklamasi: 'Şube siparişiniz iptal edildi.',
+    iptal_tarihi: simdi,
+    guncellenme_tarihi: simdi,
+    ...(iadeIsaretiYaz ? { stok_iade_edildi_mi: true } : {}),
+  };
   const ok = await belgeKaydet('sube_siparisleri', siparisId, guncel);
   if (!ok) throw new AlanHatasi('Sipariş iptal durumu veritabanına kaydedilemedi.');
   const iadeKalemleri = Array.from(stokToplanan.entries()).map(([urunId, adet]) => ({ urunId, adet }));
-  return { siparis: { ...siparisData, id: siparisId, durum: 'iptal', stok_iade_edildi_mi: true }, iadeKalemleri };
+  return {
+    siparis: {
+      ...siparisData,
+      id: siparisId,
+      sube_id: subeId,
+      durum: 'iptal',
+      asama: 'iptal',
+      durum_aciklamasi: 'Şube siparişiniz iptal edildi.',
+      iptal_tarihi: simdi,
+      guncellenme_tarihi: simdi,
+      stok_iade_edildi_mi: iadeIsaretiYaz ? true : siparisData.stok_iade_edildi_mi,
+    },
+    iadeKalemleri,
+  };
 }
 
 function stokKimlikHaritasiCoz(harita: Map<string, string>, hamId: string, adKey: string): string {

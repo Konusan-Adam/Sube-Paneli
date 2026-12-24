@@ -31,10 +31,17 @@ export function gelAlSubeleriGetir(aktifMi: boolean = true) {
     const temizId = String(subeId || '').trim();
     const yetki = yetkiliYazmaIzniniDogrula(temizId);
     if (!yetki.yetkili || !temizId) return false;
-    if (!subeler.some((s) => s.id === temizId || s.kimlik === temizId)) return false;
-    const basarili = await belgeKaydet('gel_al_subeleri', temizId, guncelVeri);
+    const mevcutSube = subeler.find((s) => s.id === temizId || s.kimlik === temizId);
+    if (!mevcutSube) return false;
+    const hamEposta = guncelVeri.eposta !== undefined ? guncelVeri.eposta : mevcutSube.eposta;
+    const temizEposta = String(hamEposta || '').trim();
+    const kayitVerisi: Partial<GelAlSubesi> = {
+      ...guncelVeri,
+      ...(guncelVeri.eposta !== undefined || temizEposta ? { eposta: temizEposta } : {}),
+    };
+    const basarili = await belgeKaydet('gel_al_subeleri', temizId, kayitVerisi);
     if (basarili) {
-      setSubeler((eski) => eski.map((s) => (s.id === temizId || s.kimlik === temizId ? { ...s, ...guncelVeri } : s)));
+      setSubeler((eski) => eski.map((s) => (s.id === temizId || s.kimlik === temizId ? { ...s, ...kayitVerisi } : s)));
       return true;
     }
     return false;

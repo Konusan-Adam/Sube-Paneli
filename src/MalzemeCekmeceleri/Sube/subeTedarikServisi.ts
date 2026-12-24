@@ -9,7 +9,7 @@ import { tedarikciHakedisKaydet, tedarikciHakedisleriGetir, tedarikciHakedisleri
 export { onayliMutfaklariGetir, mutfakYemekleriniGetir, tedarikciHakedisKaydet, tedarikciHakedisleriGetir, tedarikciHakedisleriniCanliDinle, tedarikciHakedisDurumuGuncelle };
 
 export interface TedarikTeslimatGirdisi {
-  subeId: string; subeAdi: string; tedarikciId: string; tedarikciAdi: string;
+  subeId: string; subeAdi: string; tedarikciId: string; tedarikciAdi: string; eposta?: string;
   yemek: YemekTipi | null; ozelUrunAdi?: string; ozelUrunKategorisi?: string;
   mevcutSubeUrunleri: SubeUrunu[]; teslimAdedi: number; birimAlisFiyati: number; satisFiyati: number;
 }
@@ -36,7 +36,8 @@ export async function subeTedarikTeslimatiOnaylaVeKaydet(girdi: TedarikTeslimatG
   }
 
   try {
-    await tedarikciHakedisKaydet({ id: `tedarik-${Date.now()}`, sube_id: subeId, sube_adi: subeAdi, tedarikci_id: tedarikciId, tedarikci_adi: tedarikciAdi, urun_id: hedefUrunId, urun_adi: urunAdi, teslim_adedi: teslimAdedi, satilan_adet: 0, birim_alis_fiyati: birimAlisFiyati, toplam_hakedis: Number((teslimAdedi * birimAlisFiyati).toFixed(2)), durum: 'beklemede', tarih: new Date().toISOString() });
+    const temizEposta = String(girdi.eposta || '').trim();
+    await tedarikciHakedisKaydet({ id: `tedarik-${Date.now()}`, sube_id: subeId, sube_adi: subeAdi, tedarikci_id: tedarikciId, tedarikci_adi: tedarikciAdi, ...(temizEposta ? { eposta: temizEposta } : {}), urun_id: hedefUrunId, urun_adi: urunAdi, teslim_adedi: teslimAdedi, satilan_adet: 0, birim_alis_fiyati: birimAlisFiyati, toplam_hakedis: Number((teslimAdedi * birimAlisFiyati).toFixed(2)), durum: 'beklemede', tarih: new Date().toISOString() });
     return { basarili: true, stokEklendi: true, urunId: hedefUrunId };
   } catch {
     return { basarili: false, stokEklendi: true, urunId: hedefUrunId, hata: 'Ürün şube stoğuna eklendi ancak tedarikçi hak edişi kaydedilirken yetki veya bağlantı sorunu oluştu.' };

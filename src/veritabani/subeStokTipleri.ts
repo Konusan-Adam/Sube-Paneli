@@ -24,13 +24,14 @@ export interface TedarikciHakedis {
   sube_adi: string;
   tedarikci_id: string;
   tedarikci_adi: string;
+  eposta?: string;
   urun_id: string;
   urun_adi: string;
   teslim_adedi: number;
   satilan_adet: number;
   birim_alis_fiyati: number;
   toplam_hakedis: number;
-  durum: 'beklemede' | 'onaylandi' | 'odendi' | 'iptal';
+  durum: 'beklemede' | 'onaylandi' | 'odendi' | 'reddedildi' | 'iptal';
   tarih: string;
 }
 

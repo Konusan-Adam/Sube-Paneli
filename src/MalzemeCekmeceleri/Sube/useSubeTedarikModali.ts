@@ -42,7 +42,8 @@ export function useSubeTedarikModali({ subeId, subeAdi, urunler, acikMi, onKapat
     setYukleniyor(true); setHata('');
     const tedarikciId = secilenMutfak.id || secilenMutfak.kimlik || '';
     const tedarikciAdi = secilenMutfak.ad || secilenMutfak.mutfak_adi || tedarikciId;
-    const sonuc = await subeTedarikTeslimatiOnaylaVeKaydet({ subeId, subeAdi, tedarikciId, tedarikciAdi, yemek: secilenYemek, ozelUrunAdi: ozelUrunModu ? ozelUrunAdi : undefined, ozelUrunKategorisi: ozelUrunModu ? ozelKategori : undefined, mevcutSubeUrunleri: urunler, teslimAdedi, birimAlisFiyati, satisFiyati });
+    const tedarikciEposta = String(secilenMutfak.eposta ?? (secilenMutfak as { e_posta?: unknown }).e_posta ?? '').trim();
+    const sonuc = await subeTedarikTeslimatiOnaylaVeKaydet({ subeId, subeAdi, tedarikciId, tedarikciAdi, ...(tedarikciEposta ? { eposta: tedarikciEposta } : {}), yemek: secilenYemek, ozelUrunAdi: ozelUrunModu ? ozelUrunAdi : undefined, ozelUrunKategorisi: ozelUrunModu ? ozelKategori : undefined, mevcutSubeUrunleri: urunler, teslimAdedi, birimAlisFiyati, satisFiyati });
     setYukleniyor(false);
     if (!sonuc.basarili) { setHata(sonuc.hata || 'Teslimat kaydedilemedi.'); if (sonuc.stokEklendi) onBasarili(); return; }
     setOzelUrunAdi(''); onBasarili(); onKapat();

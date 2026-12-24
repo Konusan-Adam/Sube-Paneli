@@ -35,6 +35,11 @@ export interface SubeSiparisi {
   pin_kodu: string;
   tahmini_hazirlanma_dakika?: number;
   olusturma_tarihi: string;
+  asama?: string;
+  durum_aciklamasi?: string;
+  guncellenme_tarihi?: string;
+  teslim_tarihi?: string;
+  iptal_tarihi?: string;
   stok_iade_edildi_mi?: boolean;
   kurye_id?: string;
   kurye_adi?: string;

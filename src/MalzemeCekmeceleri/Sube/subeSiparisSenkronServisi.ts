@@ -2,7 +2,7 @@ import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { yetkiliYazmaIzniniDogrula } from '@/src/MalzemeCekmeceleri/Kullanici/oturumYetkiKoruyucu';
 import { mariaDbBelgeGetir, mariaDbBelgeKaydet } from '@/src/veritabani/mariaDbApiIstemcisi';
 
-function durumMetinleriniBelirle(yeniDurum: SubeSiparisi['durum']): { asama: string; durumAciklamasi: string } {
+export function durumMetinleriniBelirle(yeniDurum: SubeSiparisi['durum']): { asama: string; durumAciklamasi: string } {
   switch (yeniDurum) {
     case 'hazirlaniyor': return { asama: 'ocakta', durumAciklamasi: 'Şube siparişiniz alındı, tezgahta hazırlanıyor.' };
     case 'teslime_hazir': return { asama: 'hazir', durumAciklamasi: 'Siparişiniz paketlendi, şubeden teslime hazır.' };

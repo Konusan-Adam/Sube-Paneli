@@ -55,3 +55,31 @@ export async function subeUrunStokGuncelle(
     };
   }
 }
+
+export async function subeUrunDetayGuncelle(
+  subeId: string,
+  urun: SubeUrunu,
+  yeniFiyat: number,
+  hazirMi: boolean
+): Promise<StokGuncellemeSonucu> {
+  const yetki = yetkiliYazmaIzniniDogrula(subeId);
+  if (!yetki.yetkili) return { basarili: false, hataMesaji: yetki.hata || 'Bu işlem için yetkiniz yok.' };
+  if (urun.sube_id !== subeId) return { basarili: false, hataMesaji: 'Seçili şube ile ürün eşleşmiyor.' };
+  const fiyat = Number(yeniFiyat);
+  if (!Number.isFinite(fiyat) || fiyat <= 0 || fiyat > 50000) {
+    return { basarili: false, hataMesaji: 'Satış fiyatı 0 ile 50.000 ₺ arasında olmalıdır.' };
+  }
+  if (urun.alis_fiyati && fiyat < urun.alis_fiyati) {
+    return { basarili: false, hataMesaji: `Satış fiyatı birim alış fiyatından (${urun.alis_fiyati} ₺) düşük olamaz.` };
+  }
+  try {
+    const ok = await belgeKaydet('sube_stoklari', urun.id, {
+      sube_id: subeId,
+      fiyat: Number(fiyat.toFixed(2)),
+      hazir_mi: hazirMi,
+    });
+    return ok ? { basarili: true } : { basarili: false, hataMesaji: 'Ürün bilgileri kaydedilemedi.' };
+  } catch (err) {
+    return { basarili: false, hataMesaji: veritabaniHatasiniTurkcelestir(err, 'Ürün bilgileri güncellenemedi.') };
+  }
+}

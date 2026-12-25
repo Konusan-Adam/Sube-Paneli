@@ -6,6 +6,9 @@ interface Props {
   tedarikciMaliyeti: number;
   netKar: number;
   teslimatSayisi: number;
+  donemEtiketi?: string;
+  gelAlSayisi?: number;
+  kuryeSayisi?: number;
 }
 
 export const SubeKazancOzeti: React.FC<Props> = ({
@@ -13,7 +16,15 @@ export const SubeKazancOzeti: React.FC<Props> = ({
   tedarikciMaliyeti,
   netKar,
   teslimatSayisi,
+  donemEtiketi = 'Seçili Dönem',
+  gelAlSayisi,
+  kuryeSayisi,
 }) => {
+  const kanalOzeti =
+    gelAlSayisi !== undefined && kuryeSayisi !== undefined
+      ? `${gelAlSayisi} Gel-Al · ${kuryeSayisi} Kurye`
+      : `${donemEtiketi} teslimatı`;
+
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
       <div className="bg-[#180A1F] border border-[#3E1646] rounded-xl p-3 sm:p-3.5 space-y-1">
@@ -22,7 +33,7 @@ export const SubeKazancOzeti: React.FC<Props> = ({
           <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
         </div>
         <div className="text-lg sm:text-xl font-bold text-white tabular-nums">{toplamCiro} ₺</div>
-        <div className="text-[9px] sm:text-[10px] text-emerald-400 font-medium truncate tabular-nums">{teslimatSayisi} Teslim Edilen</div>
+        <div className="text-[9px] sm:text-[10px] text-emerald-400 font-medium truncate tabular-nums">{donemEtiketi} · {teslimatSayisi} Teslim</div>
       </div>
 
       <div className="bg-[#180A1F] border border-[#3E1646] rounded-xl p-3 sm:p-3.5 space-y-1">
@@ -49,7 +60,7 @@ export const SubeKazancOzeti: React.FC<Props> = ({
           <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400" />
         </div>
         <div className="text-lg sm:text-xl font-bold text-sky-300 tabular-nums">{teslimatSayisi} Adet</div>
-        <div className="text-[9px] sm:text-[10px] text-stone-400 font-medium truncate">Bugünkü Gel-Al teslimatı</div>
+        <div className="text-[9px] sm:text-[10px] text-stone-400 font-medium truncate tabular-nums">{kanalOzeti}</div>
       </div>
     </div>
   );

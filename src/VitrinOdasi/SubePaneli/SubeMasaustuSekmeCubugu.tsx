@@ -1,7 +1,7 @@
 import React from 'react';
-import { ChefHat, Package, ShoppingBag, TrendingUp } from 'lucide-react';
+import { ChefHat, MessageSquareQuote, Package, ShoppingBag, TrendingUp } from 'lucide-react';
 
-export type PanelSekmesi = 'siparisler' | 'stoklar' | 'mutfaklar' | 'tedarik_kazanc' | 'subem';
+export type PanelSekmesi = 'siparisler' | 'stoklar' | 'mutfaklar' | 'degerlendirmeler' | 'tedarik_kazanc' | 'subem';
 
 interface Props {
   masaustuSekmesi: PanelSekmesi;
@@ -15,7 +15,7 @@ export const SubeMasaustuSekmeCubugu: React.FC<Props> = ({
   onSekmeSec,
 }) => {
   const butonSinifi = (aktif: boolean) =>
-    `px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer text-center ${
+    `px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer text-center whitespace-nowrap shrink-0 ${
       aktif ? 'bg-[#6D237A] text-white shadow-md border border-[#9633A7]' : 'text-[#A872B5] hover:text-white'
     }`;
 
@@ -32,6 +32,10 @@ export const SubeMasaustuSekmeCubugu: React.FC<Props> = ({
       <button type="button" onClick={() => onSekmeSec('mutfaklar')} className={butonSinifi(masaustuSekmesi === 'mutfaklar')}>
         <ChefHat className="w-4 h-4 text-[#DDAF53]" />
         <span>Mutfaklar</span>
+      </button>
+      <button type="button" onClick={() => onSekmeSec('degerlendirmeler')} className={butonSinifi(masaustuSekmesi === 'degerlendirmeler')}>
+        <MessageSquareQuote className="w-4 h-4 text-[#DDAF53]" />
+        <span>Yorumlar</span>
       </button>
       <button type="button" onClick={() => onSekmeSec('siparisler')} className={butonSinifi(masaustuSekmesi === 'siparisler')}>
         <ShoppingBag className="w-4 h-4 text-[#DDAF53]" />

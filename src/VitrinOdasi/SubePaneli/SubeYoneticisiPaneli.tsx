@@ -14,6 +14,7 @@ import { SubeMasaustuSekmeCubugu } from './SubeMasaustuSekmeCubugu';
 import { SubeMobilSubemSekmesi } from './SubeMobilSubemSekmesi';
 import { SubeMobilAltMenu } from './SubeMobilAltMenu';
 import { SubeMutfaklarSekmesi } from './SubeMutfaklarSekmesi';
+import { SubeDegerlendirmelerSekmesi } from './SubeDegerlendirmelerSekmesi';
 import { SubePaneliDurumUyari } from './SubePaneliDurumUyari';
 import { SistemBildirimZili } from './SistemBildirimZili';
 
@@ -55,6 +56,7 @@ export const SubeYoneticisiPaneli: React.FC = () => {
           {(p.aktifSekme === 'tedarik_kazanc' || (p.aktifSekme === 'subem' && masaustuSekmesi === 'tedarik_kazanc')) && <SubeTedarikVeKazanc subeId={p.aktifSubeId} subeAdi={p.gosterilenSubeAdi} urunler={p.urunler} siparisler={p.siparisler} onYenile={p.verileriYenile} />}
           {p.aktifSekme === 'stoklar' && <SubeStokYonetimi subeId={p.aktifSubeId} subeAdi={p.gosterilenSubeAdi} urunler={p.urunler} onStokGuncellendi={p.verileriYenile} />}
           {p.aktifSekme === 'mutfaklar' && <SubeMutfaklarSekmesi />}
+          {p.aktifSekme === 'degerlendirmeler' && <SubeDegerlendirmelerSekmesi subeId={p.aktifSubeId} sube={p.aktifSube} />}
           {(p.aktifSekme === 'siparisler' || p.aktifSekme === 'subem') && <SubeSiparisYonetimi subeId={p.aktifSubeId} siparisler={p.siparisler} />}
         </div>
       </main>

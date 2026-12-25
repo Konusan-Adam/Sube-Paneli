@@ -1,8 +1,9 @@
 import React from 'react';
-import { Phone, User } from 'lucide-react';
+import { CreditCard, MapPin, Phone, Printer, User } from 'lucide-react';
 import { KuryeCanliKonumVerisi } from '@/src/veritabani/VeriTipleri';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import { siparisDurumRozeti } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisYardimcisi';
+import { siparisFisiYazdir, siparisOdemeOzetiMetni } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisFisiYardimcisi';
 import { SubeSiparisKuryeBilgisi } from './SubeSiparisKuryeBilgisi';
 import { SubeSiparisIslemButonlari } from './SubeSiparisIslemButonlari';
 
@@ -32,7 +33,14 @@ export const SubeSiparisKarti: React.FC<Props> = ({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-300 pt-0.5">
           <span className="flex items-center gap-1"><User className="w-3.5 h-3.5 text-[#DDAF53]" /> {siparis.musteri_adi}</span>
           <span className="flex items-center gap-1 tabular-nums"><Phone className="w-3.5 h-3.5 text-emerald-400" /> {siparis.musteri_telefon}</span>
+          <span className="flex items-center gap-1 text-stone-400"><CreditCard className="w-3.5 h-3.5 text-[#A872B5]" /> {siparisOdemeOzetiMetni(siparis)}</span>
         </div>
+        {(siparis.teslimat_adresi_metni || siparis.adres_notu) && (
+          <p className="text-[11px] text-stone-300 flex items-start gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[#DDAF53] shrink-0 mt-0.5" />
+            <span>{[siparis.teslimat_adresi_metni, siparis.adres_notu ? `Not: ${siparis.adres_notu}` : ''].filter(Boolean).join(' · ')}</span>
+          </p>
+        )}
         <SubeSiparisKuryeBilgisi siparis={siparis} kuryeKonumu={kuryeKonumu} />
         {siparis.urunler && siparis.urunler.length > 0 && (
           <div className="text-xs text-stone-300 pt-1 flex flex-wrap gap-1">
@@ -41,9 +49,14 @@ export const SubeSiparisKarti: React.FC<Props> = ({
         )}
       </div>
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 border-[#3E1646] pt-3 md:pt-0 shrink-0">
-        <div className="flex items-center justify-between w-full sm:w-auto gap-4">
+        <div className="flex items-center justify-between w-full sm:w-auto gap-3">
           <span className="text-xs text-stone-400 sm:hidden">Toplam:</span>
-          <div className="text-base font-bold text-[#DDAF53] tabular-nums">{siparis.toplam_tutar} ₺</div>
+          <div className="flex items-center gap-2">
+            <div className="text-base font-bold text-[#DDAF53] tabular-nums">{siparis.toplam_tutar} ₺</div>
+            <button type="button" onClick={() => siparisFisiYazdir(siparis)} className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[#220E29] hover:bg-[#3E1646] border border-[#521E5C] text-xs font-semibold text-stone-200 inline-flex items-center gap-1 cursor-pointer" title="Sipariş fişini yazdır">
+              <Printer className="w-3.5 h-3.5 text-[#DDAF53]" /><span>Fiş</span>
+            </button>
+          </div>
         </div>
         <SubeSiparisIslemButonlari siparis={siparis} islemde={islemde} iptalOnayAcik={iptalOnayAcik} onIptalOnayDegistir={onIptalOnayDegistir} onDurumGuncelle={onDurumGuncelle} onIptalEt={onIptalEt} />
       </div>

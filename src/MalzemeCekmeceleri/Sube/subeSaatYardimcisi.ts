@@ -6,6 +6,9 @@ export interface SubeAyarGuncellemesi {
   kapanis_saati: string;
   calisma_saatleri: string;
   hazirlanma_suresi?: string;
+  telefon?: string;
+  eposta?: string;
+  youtube_canli_yayin_linki?: string;
 }
 
 export function saatiNormallestir(deger: string | undefined, varsayilan: string): string {
@@ -45,3 +48,14 @@ export function hazirlanmaSuresiGecerliMi(deger: string): boolean {
   return temiz.length <= 32 && /\d/.test(temiz);
 }
 
+export function subeEpostaGecerliMi(deger: string): boolean {
+  const temiz = deger.trim();
+  if (!temiz) return true;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(temiz);
+}
+
+export function canliYayinLinkiGecerliMi(deger: string): boolean {
+  const temiz = deger.trim();
+  if (!temiz) return true;
+  return /^https?:\/\/.+/i.test(temiz);
+}

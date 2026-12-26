@@ -2,12 +2,12 @@
   "uygulamaKimlik": "com.afyonevlezzetleri.sube",
   "uygulamaAdi": "Afyon Şube",
   "dosyaAdi": "afyon-sube.apk",
-  "surumKodu": 20134,
-  "surumAdi": "2.1.34",
-  "boyutBayt": 2720592,
-  "boyutMb": 2.59,
-  "sha256": "91a1f76fcbfa5b261b2f4b802b0894a811e93e0523f43c20a8cf3bf4fc460032",
-  "uretimZamani": "2026-12-25T18:12:36.697Z",
+  "surumKodu": 20135,
+  "surumAdi": "2.1.35",
+  "boyutBayt": 2724688,
+  "boyutMb": 2.6,
+  "sha256": "51c797b50844bf94c646e02bfa1b4bea1fbeef6547062eede2f95ef3afa8e4f7",
+  "uretimZamani": "2026-12-26T16:33:35.311Z",
   "yontem": "sablon_imzali",
   "indirmeYolu": "/apk/afyon-sube.apk"
 }

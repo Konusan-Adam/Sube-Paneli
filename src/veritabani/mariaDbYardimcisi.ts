@@ -16,7 +16,7 @@ export type MariaDbSorguGovde =
   | { koleksiyon: string; alan: string; degerler: unknown[]; maks?: number }
   | { koleksiyon: string; belge_idleri: string[]; maks?: number };
 
-export const VARSAYILAN_PHP_API_KEY = '5v2rJMA9-afyonevlezzetleri-5v2rJMA9';
+export const VARSAYILAN_PHP_API_KEY = '5v2rJMA95v2rJMA95v2rJMA95v2rJMA9';
 
 export function phpApiKeyAl(): string {
   const anahtar =
